@@ -7,6 +7,7 @@ use App\Models\AiProvider;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ImportAiCatalogCommand extends Command
@@ -15,7 +16,7 @@ class ImportAiCatalogCommand extends Command
         {--source=both : all, openrouter or both}
         {--path= : Base directory containing all.json and openrouter.json}';
 
-    protected $description = 'Import AI providers and models from resources/json datasets';
+    protected $description = 'Import AI providers and models from local storage datasets';
 
     public function handle(): int
     {
@@ -27,7 +28,7 @@ class ImportAiCatalogCommand extends Command
             return self::FAILURE;
         }
 
-        $basePath = (string) ($this->option('path') ?: resource_path('json'));
+        $basePath = (string) ($this->option('path') ?: Storage::disk('local')->path('ai'));
 
         if (in_array($source, ['all', 'both'], true)) {
             $this->importAll($basePath.'/'.'all.json');
