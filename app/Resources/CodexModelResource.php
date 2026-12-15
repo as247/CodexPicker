@@ -19,7 +19,7 @@ use Illuminate\Support\Arr;
  */
 class CodexModelResource extends JsonResource
 {
-    protected $templateModel='gpt-6.1-sol';
+    protected $templateModel='gpt-6.2-sol';
     public function __construct(AiModel $resource)
     {
         parent::__construct($resource);
