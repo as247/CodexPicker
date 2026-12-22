@@ -104,6 +104,10 @@ class ImportAiCatalogCommand extends Command
             $now = now();
 
             foreach ($provider['models'] as $modelKey => $model) {
+                if ($slug === 'openrouter' && AiModel::isExcludedOpenRouterId($modelKey)) {
+                    continue;
+                }
+
                 $rows[] = $this->mapModelsDevModel($model, $providerModel->id, $now, $modelKey);
             }
 
@@ -203,7 +207,7 @@ class ImportAiCatalogCommand extends Command
 
         foreach ($models as $model) {
             $modelId = $model['id'];
-            if (str_starts_with($modelId, '~') || str_ends_with($modelId, ':batch')) {
+            if (AiModel::isExcludedOpenRouterId($modelId)) {
                 continue;
             }
 

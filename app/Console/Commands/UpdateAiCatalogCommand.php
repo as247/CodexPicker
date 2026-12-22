@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AiModel;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Client\HttpClientException;
@@ -72,7 +73,7 @@ class UpdateAiCatalogCommand extends Command
             }
         }
 
-        if ($changed === []) {
+        if ($changed === [] && (! $complete || ! $this->hasExcludedOpenRouterModels())) {
             $this->info('AI catalog datasets are unchanged.');
 
             return;
@@ -118,6 +119,12 @@ class UpdateAiCatalogCommand extends Command
                 $disk->delete("{$stagingDirectory}/{$source}.json");
             }
         }
+    }
+
+    private function hasExcludedOpenRouterModels(): bool
+    {
+        return AiModel::query()->whereRelation('provider', 'slug', 'openrouter')
+            ->pluck('model_id')->contains(AiModel::isExcludedOpenRouterId(...));
     }
 
     private function download(string $source, string $url): ?string

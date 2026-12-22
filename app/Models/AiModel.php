@@ -51,6 +51,11 @@ class AiModel extends Model
     ])]
     protected $guarded = [];
 
+    public static function isExcludedOpenRouterId(string $modelId): bool
+    {
+        return str_starts_with($modelId, '~') || str_ends_with($modelId, ':batch');
+    }
+
     protected function casts(): array
     {
         return [

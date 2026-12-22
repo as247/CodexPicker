@@ -61,10 +61,17 @@ class AiCatalogImportTest extends TestCase
     public function test_openrouter_import_skips_blacklisted_ids_and_prunes_them_after_both_imports(): void
     {
         $disk = Storage::fake('local');
-        $disk->put('ai/models-dev.json', '{"openrouter":{"models":{"shared:batch":{"name":"Shared"}}}}');
+        $aliasId = '~deepseek/deepseek-flash-latest';
+        $disk->put('ai/models-dev.json', json_encode([
+            'openrouter' => ['models' => [
+                $aliasId => ['name' => 'DeepSeek Flash Latest'],
+                'shared:batch' => ['name' => 'Shared'],
+            ]],
+            'kilo' => ['models' => [$aliasId => ['name' => 'DeepSeek Flash Latest']]],
+        ], JSON_THROW_ON_ERROR));
         $disk->put('ai/openrouter.json', json_encode([
             'data' => [
-                ['id' => '~deepseek'],
+                ['id' => $aliasId],
                 ['id' => 'vendor/new:batch'],
                 ['id' => 'vendor/old:batch'],
                 ['id' => 'shared:batch', 'description' => 'OpenRouter description'],
@@ -72,7 +79,7 @@ class AiCatalogImportTest extends TestCase
             ],
         ], JSON_THROW_ON_ERROR));
         $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
-        $alias = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => '~deepseek', 'name' => 'Alias']);
+        $alias = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => $aliasId, 'name' => 'Alias']);
         $batch = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'vendor/old:batch', 'name' => 'Batch']);
 
         $this->artisan('ai:import', ['--source' => 'openrouter'])->assertSuccessful();
@@ -85,10 +92,10 @@ class AiCatalogImportTest extends TestCase
         $this->assertModelMissing($batch);
         $this->assertDatabaseMissing('ai_models', ['model_id' => 'vendor/new:batch']);
         $this->assertDatabaseHas('ai_models', ['model_id' => 'vendor/model:batch-preview']);
+        $this->assertDatabaseMissing('ai_models', ['model_id' => 'shared:batch']);
         $this->assertDatabaseHas('ai_models', [
-            'model_id' => 'shared:batch',
-            'source' => 'models-dev',
-            'description' => null,
+            'provider_id' => AiProvider::query()->where('slug', 'kilo')->value('id'),
+            'model_id' => $aliasId,
         ]);
     }
 
@@ -115,5 +122,26 @@ class AiCatalogImportTest extends TestCase
         $this->assertModelMissing($legacy);
         $this->assertDatabaseHas('ai_models', ['model_id' => 'router-only']);
         $this->assertSame($freshCatalog, $disk->get('ai/models-dev.json'));
+    }
+
+    public function test_update_prunes_excluded_openrouter_models_when_catalogs_are_unchanged(): void
+    {
+        $disk = Storage::fake('local');
+        $modelsDev = '{"openrouter":{"models":{"~deepseek":{"name":"Alias"}}}}';
+        $openrouter = '{"data":[{"id":"~deepseek"}]}';
+        $disk->put('ai/models-dev.json', $modelsDev);
+        $disk->put('ai/openrouter.json', $openrouter);
+        $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
+        $alias = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => '~deepseek', 'name' => 'Alias']);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'models.dev/*' => Http::response($modelsDev),
+            'openrouter.ai/*' => Http::response($openrouter),
+        ]);
+
+        $this->artisan('ai:update')->assertSuccessful();
+        $this->assertModelMissing($alias);
+        $this->artisan('ai:update')->expectsOutput('AI catalog datasets are unchanged.')->assertSuccessful();
     }
 }
