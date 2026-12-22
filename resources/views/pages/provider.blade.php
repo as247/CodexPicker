@@ -4,8 +4,10 @@ use App\Models\AgentConfig;
 use App\Models\AiModel;
 use App\Models\AiProvider;
 use Illuminate\Database\Eloquent\Builder;
-use Livewire\WithPagination;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
+use Livewire\WithPagination;
 
 new class extends Livewire\Component
 {
@@ -21,8 +23,6 @@ new class extends Livewire\Component
 
     #[Url]
     public string $sortDirection = 'asc';
-
-    public bool $selectAll = false;
 
     public function createAgentConfig(): void
     {
@@ -57,8 +57,6 @@ new class extends Livewire\Component
             $this->selected,
             fn (int|string $selectedId): bool => (int) $selectedId !== (int) $id,
         ));
-
-        $this->selectAll = false;
     }
 
     public function sortBy(string $field): void
@@ -75,11 +73,12 @@ new class extends Livewire\Component
         }
     }
 
-    public function updatedSelectAll(bool $value): void
+    public function togglePageSelection(): void
     {
-        $this->selected = $value
-            ? $this->models->getCollection()->pluck('id')->all()
-            : [];
+        $missing = array_diff($this->pageModelIds, $this->selected);
+        $this->selected = $missing === []
+            ? array_values(array_diff($this->selected, $this->pageModelIds))
+            : array_merge($this->selected, $missing);
     }
 
     public function updatingSearch(): void
@@ -109,29 +108,44 @@ new class extends Livewire\Component
 
         return implode(', ', $input).' -> '.implode(', ', $output);
     }
-    #[\Livewire\Attributes\Computed]
+    #[Computed]
     public function provider(){
         return AiProvider::query()
             ->where('slug', $this->slug)
             ->firstOrFail();
     }
 
+    /** @return LengthAwarePaginator<int, AiModel> */
+    #[Computed]
+    public function models(): LengthAwarePaginator
+    {
+        return AiModel::query()
+            ->where('provider_id', $this->provider->id)
+            ->when(
+                $this->search !== '',
+                fn (Builder $query) => $query->where(function (Builder $query) {
+                    $query
+                        ->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('model_id', 'like', '%'.$this->search.'%');
+                }),
+            )
+            ->orderBy($this->sortField, $this->sortDirection)
+            ->orderBy('id')
+            ->paginate(15);
+    }
+
+    /** @return list<int> */
+    #[Computed]
+    public function pageModelIds(): array
+    {
+        return $this->models->getCollection()->pluck('id')->all();
+    }
+
     public function with(): array
     {
         return [
             'provider' => $this->provider,
-            'models' => AiModel::query()
-                ->whereHas('provider', fn (Builder $query) => $query->where('slug', $this->slug))
-                ->when(
-                    $this->search !== '',
-                    fn (Builder $query) => $query->where(function (Builder $query) {
-                        $query
-                            ->where('name', 'like', '%'.$this->search.'%')
-                            ->orWhere('model_id', 'like', '%'.$this->search.'%');
-                    }),
-                )
-                ->orderBy($this->sortField, $this->sortDirection)
-                ->paginate(15),
+            'models' => $this->models,
             'selectedModels' => $this->selected === []
                 ? collect()
                 : AiModel::query()
@@ -158,6 +172,7 @@ new class extends Livewire\Component
 
         <x-provider.model-table
             :models="$models"
+            :page-model-ids="$this->pageModelIds"
             :sort-field="$sortField"
             :sort-direction="$sortDirection"
             :format-cost="$this->formatCost(...)"

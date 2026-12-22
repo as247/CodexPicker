@@ -1,5 +1,6 @@
 @props([
     'models',
+    'pageModelIds',
     'sortField',
     'sortDirection',
     'formatCost',
@@ -9,7 +10,16 @@
 <flux:table :paginate="$models">
     <flux:table.columns>
         <flux:table.column>
-            <flux:checkbox wire:model.live="selectAll" />
+            <flux:checkbox
+                wire:key="select-page-{{ implode('-', $pageModelIds) }}"
+                wire:click="togglePageSelection"
+                wire:loading.attr="disabled"
+                wire:target="togglePageSelection"
+                :disabled="$pageModelIds === []"
+                aria-label="Select all models on this page"
+                x-data="{ pageModelIds: @js($pageModelIds) }"
+                x-effect="$el.checked = pageModelIds.length > 0 && pageModelIds.every(id => $wire.selected.some(selectedId => Number(selectedId) === id))"
+            />
         </flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">Model</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'input_price'" :direction="$sortDirection" wire:click="sortBy('input_price')">Input price</flux:table.column>
