@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AiModel;
+use App\Models\AiProvider;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AiCatalogImportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_import_prunes_models_using_the_union_of_both_catalogs(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('ai/models-dev.json', json_encode([
+            'openrouter' => ['models' => ['models-dev-only' => ['name' => 'Models.dev only']]],
+            'other' => ['models' => ['legacy' => ['name' => 'Other legacy']]],
+        ], JSON_THROW_ON_ERROR));
+        $disk->put('ai/openrouter.json', json_encode([
+            'data' => [['id' => 'router-only']],
+        ], JSON_THROW_ON_ERROR));
+        $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
+        $legacy = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'legacy', 'name' => 'Legacy']);
+        $modelsDevOnly = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'models-dev-only', 'name' => 'Old name']);
+        $routerOnly = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'router-only', 'name' => 'Router only']);
+        $removed = AiProvider::query()->create(['slug' => 'removed', 'name' => 'Removed']);
+        AiModel::query()->create(['provider_id' => $removed->id, 'model_id' => 'router-only', 'name' => 'Removed model']);
+
+        $this->artisan('ai:import')->assertSuccessful();
+
+        $this->assertModelMissing($legacy);
+        $this->assertModelExists($routerOnly);
+        $this->assertDatabaseMissing('ai_models', ['provider_id' => $removed->id]);
+        $this->assertDatabaseHas('ai_models', [
+            'id' => $modelsDevOnly->id,
+            'name' => 'Models.dev only',
+            'source' => 'models-dev',
+        ]);
+        $this->assertDatabaseCount('ai_models', 3);
+    }
+
+    public function test_partial_import_preserves_existing_models(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('ai/models-dev.json', '{"test-provider":{"models":{}}}');
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $legacy = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'legacy', 'name' => 'Legacy']);
+
+        $this->artisan('ai:import')->assertSuccessful();
+        $this->assertModelExists($legacy);
+
+        $disk->put('ai/openrouter.json', '{"data":[]}');
+        $this->artisan('ai:import', ['--source' => 'models-dev'])->assertSuccessful();
+        $this->assertModelExists($legacy);
+    }
+
+    public function test_openrouter_import_skips_blacklisted_ids_and_prunes_them_after_both_imports(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('ai/models-dev.json', '{"openrouter":{"models":{"shared:batch":{"name":"Shared"}}}}');
+        $disk->put('ai/openrouter.json', json_encode([
+            'data' => [
+                ['id' => '~deepseek'],
+                ['id' => 'vendor/new:batch'],
+                ['id' => 'vendor/old:batch'],
+                ['id' => 'shared:batch', 'description' => 'OpenRouter description'],
+                ['id' => 'vendor/model:batch-preview'],
+            ],
+        ], JSON_THROW_ON_ERROR));
+        $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
+        $alias = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => '~deepseek', 'name' => 'Alias']);
+        $batch = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'vendor/old:batch', 'name' => 'Batch']);
+
+        $this->artisan('ai:import', ['--source' => 'openrouter'])->assertSuccessful();
+        $this->assertModelExists($alias);
+        $this->assertModelExists($batch);
+        $this->assertDatabaseMissing('ai_models', ['model_id' => 'vendor/new:batch']);
+
+        $this->artisan('ai:import')->assertSuccessful();
+        $this->assertModelMissing($alias);
+        $this->assertModelMissing($batch);
+        $this->assertDatabaseMissing('ai_models', ['model_id' => 'vendor/new:batch']);
+        $this->assertDatabaseHas('ai_models', ['model_id' => 'vendor/model:batch-preview']);
+        $this->assertDatabaseHas('ai_models', [
+            'model_id' => 'shared:batch',
+            'source' => 'models-dev',
+            'description' => null,
+        ]);
+    }
+
+    public function test_update_prunes_after_both_live_sources_are_available(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('ai/models-dev.json', '{"test-provider":{"models":{"legacy":{"name":"Legacy"}}}}');
+        $openrouter = '{"data":[{"id":"router-only"}]}';
+        $disk->put('ai/openrouter.json', $openrouter);
+        $freshCatalog = '{"test-provider":{"models":{"new":{"name":"New"}}}}';
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $legacy = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'legacy', 'name' => 'Legacy']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'models.dev/*' => Http::response($freshCatalog),
+            'openrouter.ai/*' => Http::sequence()->pushStatus(503)->push($openrouter),
+        ]);
+
+        $this->artisan('ai:update')->assertSuccessful();
+        $this->assertModelExists($legacy);
+        $this->assertDatabaseHas('ai_models', ['provider_id' => $provider->id, 'model_id' => 'new']);
+
+        $this->artisan('ai:update')->assertSuccessful();
+        $this->assertModelMissing($legacy);
+        $this->assertDatabaseHas('ai_models', ['model_id' => 'router-only']);
+        $this->assertSame($freshCatalog, $disk->get('ai/models-dev.json'));
+    }
+}

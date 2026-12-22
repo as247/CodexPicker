@@ -20,7 +20,7 @@ class UpdateAiCatalogCommand extends Command
     protected $description = 'Download and import changed AI catalog datasets';
 
     private const SOURCES = [
-        'all' => 'https://models.dev/api.json?type=all',
+        'models-dev' => 'https://models.dev/api.json?type=all',
         'openrouter' => 'https://openrouter.ai/api/v1/models',
     ];
 
@@ -43,64 +43,84 @@ class UpdateAiCatalogCommand extends Command
                 return self::FAILURE;
             }
 
-            $status = self::SUCCESS;
-            foreach (self::SOURCES as $source => $url) {
-                try {
-                    $this->updateSource($disk, $source, $url);
-                } catch (Throwable $exception) {
-                    $this->error("Could not update {$source}.json: ".$exception->getMessage());
-                    $status = self::FAILURE;
-                }
-            }
+            $this->updateCatalog($disk);
 
-            return $status;
+            return self::SUCCESS;
+        } catch (Throwable $exception) {
+            $this->error('Could not update the AI catalog: '.$exception->getMessage());
+
+            return self::FAILURE;
         } finally {
             fclose($lock);
         }
     }
 
-    private function updateSource(FilesystemAdapter $disk, string $source, string $url): void
+    private function updateCatalog(FilesystemAdapter $disk): void
     {
-        $filename = "{$source}.json";
-        $path = "ai/{$filename}";
-        $contents = $this->download($source, $url);
+        $datasets = [];
+        $changed = [];
+        $complete = true;
 
-        if ($disk->get($path) === $contents) {
-            $this->info("{$filename} is unchanged.");
+        foreach (self::SOURCES as $source => $url) {
+            $cached = $disk->get("ai/{$source}.json");
+            $contents = $this->download($source, $url);
+            $complete = $complete && $contents !== null;
+            $datasets[$source] = $contents ?? $cached ?? File::get(resource_path("json/{$source}.json"));
+
+            if ($datasets[$source] !== $cached) {
+                $changed[] = $source;
+            }
+        }
+
+        if ($changed === []) {
+            $this->info('AI catalog datasets are unchanged.');
 
             return;
         }
 
         $stagingDirectory = 'ai/.update';
-        $stagedPath = "{$stagingDirectory}/{$filename}";
 
         try {
-            if (! $disk->put($stagedPath, $contents)) {
-                throw new RuntimeException("Could not write [{$stagedPath}].");
+            foreach ($datasets as $source => $contents) {
+                $path = "{$stagingDirectory}/{$source}.json";
+                if (! $disk->put($path, $contents)) {
+                    throw new RuntimeException("Could not write [{$path}].");
+                }
             }
 
-            DB::transaction(function () use ($disk, $source, $stagingDirectory): void {
-                $status = $this->call('ai:import', [
-                    '--source' => $source,
-                    '--path' => $disk->path($stagingDirectory),
-                ]);
+            $sources = $complete ? ['both'] : $changed;
+            DB::transaction(function () use ($disk, $sources, $stagingDirectory): void {
+                foreach ($sources as $source) {
+                    $status = $this->call('ai:import', [
+                        '--source' => $source,
+                        '--path' => $disk->path($stagingDirectory),
+                    ]);
 
-                if ($status !== self::SUCCESS) {
-                    throw new RuntimeException('Import failed.');
+                    if ($status !== self::SUCCESS) {
+                        throw new RuntimeException('Import failed.');
+                    }
                 }
             });
 
-            if (! $disk->move($stagedPath, $path)) {
-                throw new RuntimeException("Could not replace [{$path}].");
-            }
+            // Keep the previous snapshot until both live sources can be reconciled.
+            if ($complete) {
+                foreach ($changed as $source) {
+                    $path = "ai/{$source}.json";
+                    if (! $disk->move("{$stagingDirectory}/{$source}.json", $path)) {
+                        throw new RuntimeException("Could not replace [{$path}].");
+                    }
 
-            $this->info("Updated {$path}.");
+                    $this->info("Updated {$path}.");
+                }
+            }
         } finally {
-            $disk->delete($stagedPath);
+            foreach (array_keys($datasets) as $source) {
+                $disk->delete("{$stagingDirectory}/{$source}.json");
+            }
         }
     }
 
-    private function download(string $source, string $url): string
+    private function download(string $source, string $url): ?string
     {
         try {
             $response = Http::acceptJson()->connectTimeout(5)->timeout(30)->get($url)->throw();
@@ -110,7 +130,7 @@ class UpdateAiCatalogCommand extends Command
             $valid = $source === 'openrouter'
                 ? is_array($data['data'] ?? null) && array_is_list($data['data'])
                 : is_array($data) && $data !== [] && ! array_is_list($data)
-                    && array_all($data, fn ($provider): bool => is_array($provider['models'] ?? null));
+                    && collect($data)->every(fn ($provider): bool => is_array($provider['models'] ?? null));
 
             if ($response->successful() && $valid) {
                 return $contents;
@@ -118,9 +138,9 @@ class UpdateAiCatalogCommand extends Command
 
             throw new RuntimeException('Unexpected catalog response.');
         } catch (HttpClientException|JsonException|RuntimeException $exception) {
-            $this->warn("Using resources/json/{$source}.json: ".$exception->getMessage());
+            $this->warn("Using local data for {$source}.json: ".$exception->getMessage());
 
-            return File::get(resource_path("json/{$source}.json"));
+            return null;
         }
     }
 }

@@ -9,52 +9,85 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class ImportAiCatalogCommand extends Command
 {
     protected $signature = 'ai:import
-        {--source=both : all, openrouter or both}
-        {--path= : Base directory containing all.json and openrouter.json}';
+        {--source=both : models-dev, openrouter or both}
+        {--path= : Base directory containing models-dev.json and openrouter.json}';
 
-    protected $description = 'Import AI providers and models from local storage datasets';
+    protected $description = 'Import AI catalog datasets and remove missing models when both datasets are available';
 
     public function handle(): int
     {
         $source = (string) $this->option('source');
 
-        if (! in_array($source, ['all', 'openrouter', 'both'], true)) {
-            $this->error("Unknown source [{$source}]. Use all, openrouter or both.");
+        if (! in_array($source, ['models-dev', 'openrouter', 'both'], true)) {
+            $this->error("Unknown source [{$source}]. Use models-dev, openrouter or both.");
 
             return self::FAILURE;
         }
 
         $basePath = (string) ($this->option('path') ?: Storage::disk('local')->path('ai'));
 
-        if (in_array($source, ['all', 'both'], true)) {
-            $this->importAll($basePath.'/'.'all.json');
-        }
+        $providers = $source !== 'openrouter' ? $this->readCatalog($basePath.'/models-dev.json') : null;
+        $openrouter = $source !== 'models-dev' ? $this->readCatalog($basePath.'/openrouter.json') : null;
 
-        if (in_array($source, ['openrouter', 'both'], true)) {
-            $this->importOpenrouter($basePath.'/'.'openrouter.json');
-        }
+        DB::transaction(function () use ($providers, $openrouter): void {
+            $complete = $providers !== null && $openrouter !== null;
+            $existingIds = $complete ? AiModel::query()->pluck('id')->all() : [];
+            $allUpdatedOrCreatedIds = $complete ? [] : null;
+
+            if ($providers !== null) {
+                $this->importModelsDev($providers, $allUpdatedOrCreatedIds);
+            }
+            if ($openrouter !== null) {
+                $this->importOpenrouter($openrouter['data'], $allUpdatedOrCreatedIds);
+            }
+            if ($allUpdatedOrCreatedIds !== null) {
+                $missingIds = array_keys(array_diff_key(array_fill_keys($existingIds, true), $allUpdatedOrCreatedIds));
+                $deleted = $this->deleteMissingModels($missingIds);
+                $this->info("Removed {$deleted} models missing from both catalogs.");
+            }
+        });
 
         $this->info('Done. Providers: '.AiProvider::query()->count().', models: '.AiModel::query()->count().'.');
 
         return self::SUCCESS;
     }
 
-    private function importAll(string $path): void
+    /** @return array<string, mixed>|null */
+    private function readCatalog(string $path): ?array
     {
+        $filename = basename($path);
         if (! is_file($path)) {
-            $this->warn("Skipping all.json: file [{$path}] not found.");
+            $this->warn("Skipping {$filename}: file [{$path}] not found.");
 
-            return;
+            return null;
+        }
+
+        $data = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        $valid = $filename === 'openrouter.json'
+            ? is_array($data['data'] ?? null) && array_is_list($data['data'])
+                && collect($data['data'])->every(fn ($model): bool => is_string($model['id'] ?? null) && $model['id'] !== '')
+            : is_array($data) && $data !== [] && ! array_is_list($data)
+                && collect($data)->every(fn ($provider): bool => is_array($provider['models'] ?? null));
+        if (! $valid) {
+            throw new RuntimeException("Unexpected catalog structure in [{$path}].");
         }
 
         $this->info("Importing providers and models from [{$path}]...");
 
-        $providers = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        return $data;
+    }
 
+    /**
+     * @param  array<string, array<string, mixed>>  $providers
+     * @param  array<int, true>|null  $allUpdatedOrCreatedIds
+     */
+    private function importModelsDev(array $providers, ?array &$allUpdatedOrCreatedIds): void
+    {
         foreach ($providers as $slug => $provider) {
             $providerModel = AiProvider::query()->updateOrCreate(
                 ['slug' => $slug],
@@ -71,18 +104,28 @@ class ImportAiCatalogCommand extends Command
             $now = now();
 
             foreach ($provider['models'] as $modelKey => $model) {
-                $rows[] = $this->mapAllModel($model, $providerModel->id, $now, $modelKey);
+                $rows[] = $this->mapModelsDevModel($model, $providerModel->id, $now, $modelKey);
             }
 
-            DB::transaction(function () use ($rows): void {
-                foreach (array_chunk($rows, 500) as $chunk) {
-                    AiModel::upsert(
-                        $chunk,
-                        ['provider_id', 'model_id'],
-                        $this->upsertColumns(),
-                    );
+            foreach (array_chunk($rows, 500) as $chunk) {
+                AiModel::upsert(
+                    $chunk,
+                    ['provider_id', 'model_id'],
+                    $this->upsertColumns(),
+                );
+
+                if ($allUpdatedOrCreatedIds !== null) {
+                    // Bulk upsert returns the affected row count, so fetch the primary keys in one query per batch.
+                    $ids = AiModel::query()
+                        ->where('provider_id', $providerModel->id)
+                        ->whereIn('model_id', array_column($chunk, 'model_id'))
+                        ->pluck('id');
+
+                    foreach ($ids as $id) {
+                        $allUpdatedOrCreatedIds[$id] = true;
+                    }
                 }
-            });
+            }
 
             $this->line(sprintf(
                 '  %s: %d models',
@@ -96,7 +139,7 @@ class ImportAiCatalogCommand extends Command
      * @param  array<string, mixed>  $model
      * @return array<string, mixed>
      */
-    private function mapAllModel(array $model, int $providerId, string $now, string $modelKey): array
+    private function mapModelsDevModel(array $model, int $providerId, string $now, string $modelKey): array
     {
         $limit = (array) ($model['limit'] ?? []);
         $cost = (array) ($model['cost'] ?? []);
@@ -140,54 +183,66 @@ class ImportAiCatalogCommand extends Command
                 'context_over_200k' => $cost['context_over_200k'] ?? null,
             ]) : null,
             'release_date' => Carbon::parse($model['release_date'] ?? null),
-            'last_updated' => Carbon::parse($model['last_updated']?? null),
-            'source' => 'all',
+            'last_updated' => Carbon::parse($model['last_updated'] ?? null),
+            'source' => 'models-dev',
             'created_at' => $now,
             'updated_at' => $now,
         ];
     }
 
-    private function importOpenrouter(string $path): void
+    /**
+     * @param  list<array<string, mixed>>  $models
+     * @param  array<int, true>|null  $allUpdatedOrCreatedIds
+     */
+    private function importOpenrouter(array $models, ?array &$allUpdatedOrCreatedIds): void
     {
-        if (! is_file($path)) {
-            $this->warn("Skipping openrouter.json: file [{$path}] not found.");
-
-            return;
-        }
-
-        $this->info("Importing OpenRouter models from [{$path}]...");
-
-        $payload = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-        $models = $payload['data'] ?? [];
-
         $provider = $this->openrouterProvider();
 
         $created = 0;
         $merged = 0;
 
-        DB::transaction(function () use ($models, $provider, &$created, &$merged): void {
-            foreach ($models as $model) {
-                $attributes = $this->mapOpenrouterModel($model, $provider->id);
-                $existingModel = AiModel::query()
-                    ->where('provider_id', $provider->id)
-                    ->where('model_id', $attributes['model_id'])->first();
-
-                if ($existingModel !== null) {
-                    $this->mergeIntoExisting($existingModel, $attributes);
-                    $merged++;
-                }else{
-                    AiModel::query()->create($attributes);
-                    $created++;
-                }
+        foreach ($models as $model) {
+            $modelId = $model['id'];
+            if (str_starts_with($modelId, '~') || str_ends_with($modelId, ':batch')) {
+                continue;
             }
-        });
 
-        $this->line("  openrouter: {$created} created, {$merged} merged with all.json entries.");
+            $attributes = $this->mapOpenrouterModel($model, $provider->id);
+            $aiModel = AiModel::query()
+                ->where('provider_id', $provider->id)
+                ->where('model_id', $modelId)->first();
+
+            if ($aiModel !== null) {
+                $this->mergeIntoExisting($aiModel, $attributes);
+                $merged++;
+            } else {
+                $aiModel = AiModel::query()->create($attributes);
+                $created++;
+            }
+
+            if ($allUpdatedOrCreatedIds !== null) {
+                $allUpdatedOrCreatedIds[$aiModel->id] = true;
+            }
+        }
+
+        $this->line("  openrouter: {$created} created, {$merged} merged with models-dev.json entries.");
+    }
+
+    /** @param list<int> $missingIds */
+    private function deleteMissingModels(array $missingIds): int
+    {
+        $deleted = 0;
+
+        foreach (array_chunk($missingIds, 500) as $ids) {
+            $deleted += AiModel::query()->whereKey($ids)->delete();
+        }
+
+        return $deleted;
     }
 
     private function openrouterProvider(): AiProvider
     {
-        // OpenRouter may be absent from all.json; fall back to this definition.
+        // OpenRouter may be absent from models-dev.json; fall back to this definition.
         $fallback = [
             'slug' => 'openrouter',
             'name' => 'OpenRouter',
@@ -237,7 +292,7 @@ class ImportAiCatalogCommand extends Command
             'supports_tools' => in_array('tools', $parameters, true),
             // Models published on Hugging Face are treated as open weights.
             'open_weights' => ($model['hugging_face_id'] ?? null) !== null,
-            // OpenRouter pricing is per token; columns store per million tokens like all.json.
+            // OpenRouter pricing is per token; columns store per million tokens like models-dev.json.
             'input_price' => isset($pricing['prompt']) ? (string) ((float) $pricing['prompt'] * 1_000_000) : null,
             'output_price' => isset($pricing['completion']) ? (string) ((float) $pricing['completion'] * 1_000_000) : null,
             'cache_read_price' => isset($pricing['input_cache_read']) ? (string) ((float) $pricing['input_cache_read'] * 1_000_000) : null,
@@ -267,7 +322,7 @@ class ImportAiCatalogCommand extends Command
     }
 
     /**
-     * Fill only null fields from the all.json row; OpenRouter stays the
+     * Fill only null fields from the models-dev.json row; OpenRouter stays the
      * authoritative source for its own pricing and capabilities.
      *
      * @param  array<string, mixed>  $attributes
@@ -314,5 +369,4 @@ class ImportAiCatalogCommand extends Command
             'pricing_rules', 'release_date', 'last_updated', 'source', 'updated_at',
         ];
     }
-
 }
