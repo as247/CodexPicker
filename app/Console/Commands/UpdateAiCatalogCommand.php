@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AiModel;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Client\HttpClientException;
@@ -16,7 +15,8 @@ use Throwable;
 
 class UpdateAiCatalogCommand extends Command
 {
-    protected $signature = 'ai:update';
+    protected $signature = 'ai:update
+        {--force : Reimport when both sources are available, even if the cached datasets are unchanged}';
 
     protected $description = 'Download and import changed AI catalog datasets';
 
@@ -73,7 +73,7 @@ class UpdateAiCatalogCommand extends Command
             }
         }
 
-        if ($changed === [] && (! $complete || ! $this->hasExcludedOpenRouterModels())) {
+        if ($changed === [] && (! $complete || ! $this->option('force'))) {
             $this->info('AI catalog datasets are unchanged.');
 
             return;
@@ -119,12 +119,6 @@ class UpdateAiCatalogCommand extends Command
                 $disk->delete("{$stagingDirectory}/{$source}.json");
             }
         }
-    }
-
-    private function hasExcludedOpenRouterModels(): bool
-    {
-        return AiModel::query()->whereRelation('provider', 'slug', 'openrouter')
-            ->pluck('model_id')->contains(AiModel::isExcludedOpenRouterId(...));
     }
 
     private function download(string $source, string $url): ?string
