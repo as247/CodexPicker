@@ -119,16 +119,29 @@ new class extends Livewire\Component
     #[Computed]
     public function models(): LengthAwarePaginator
     {
-        return AiModel::query()
-            ->where('provider_id', $this->provider->id)
-            ->when(
-                $this->search !== '',
-                fn (Builder $query) => $query->where(function (Builder $query) {
-                    $query
-                        ->where('name', 'like', '%'.$this->search.'%')
-                        ->orWhere('model_id', 'like', '%'.$this->search.'%');
-                }),
-            )
+        $query = AiModel::query()->where('provider_id', $this->provider->id);
+        $terms = preg_split('/[\s-]+/u', $this->search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($terms as $term) {
+            $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+            $query->where(fn (Builder $query) => $query
+                ->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", [$pattern])
+                ->orWhereRaw("LOWER(model_id) LIKE LOWER(?) ESCAPE '!'", [$pattern]));
+        }
+
+        if ($terms !== []) {
+            $normalizedSearch = implode(' ', $terms);
+            $searchWithOriginalSpacing = trim(str_replace('-', ' ', $this->search));
+
+            $query->orderByRaw(
+                "CASE WHEN LOWER(TRIM(REPLACE(name, '-', ' '))) IN (LOWER(?), LOWER(?))
+                    OR LOWER(TRIM(REPLACE(model_id, '-', ' '))) IN (LOWER(?), LOWER(?)) THEN 0 ELSE 1 END",
+                [$normalizedSearch, $searchWithOriginalSpacing, $normalizedSearch, $searchWithOriginalSpacing],
+            );
+        }
+
+        return $query
             ->orderBy($this->sortField, $this->sortDirection)
             ->orderBy('id')
             ->paginate(15);
