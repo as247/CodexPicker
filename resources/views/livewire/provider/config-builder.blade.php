@@ -309,7 +309,9 @@ new class extends Component
             @endif
 
             <div class="flex items-center justify-end gap-3">
-                <flux:button variant="ghost" wire:close>Close</flux:button>
+                <flux:modal.close>
+                    <flux:button variant="ghost">Close</flux:button>
+                </flux:modal.close>
 
                 <flux:button
                     variant="primary"
