@@ -29,7 +29,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$SCRIPT_VERSION = '2.1.0'
+$SCRIPT_VERSION = '2.2'
 $BACKUP_DIRNAME = 'backup-codexpicker'
 $CATALOG_FILENAME = 'codex_picker_models.json'
 $PROVIDER_ID = 'codexpicker'
@@ -87,6 +87,14 @@ function Normalize-ApiEndpoint {
         throw "API endpoint must use http or https: $result"
     }
     return $result.TrimEnd('/')
+}
+
+function useStandaloneWebsearch {
+    param([string]$BaseUrl)
+
+    $uri = $null
+    return [Uri]::TryCreate($BaseUrl, [UriKind]::Absolute, [ref]$uri) -and
+        $uri.Scheme -in @('http', 'https') -and $uri.Host -eq 'api.deepseek.com'
 }
 
 function Get-RemoteJson {
@@ -328,6 +336,7 @@ function Get-ProviderTargetValue {
         'base_url'                   { return (Convert-ToTomlBasicString $script:ProviderApi) }
         'wire_api'                  { return '"responses"' }
         'experimental_bearer_token' { return (Convert-ToTomlBasicString $script:ApiKey) }
+        'supports_standalone_web_search' { return 'true' }
     }
     return '""'
 }
@@ -437,6 +446,13 @@ function Update-ConfigTomlOnlyTargetedFields {
     $SeenTop = New-Object System.Collections.Generic.HashSet[string]
     $SeenProvider = New-Object System.Collections.Generic.HashSet[string]
     $providerSection = "model_providers.$($script:ProviderId)"
+    $standaloneWebSearch = useStandaloneWebsearch $script:ProviderApi
+    $providerKeys = $PROVIDER_KEYS
+    if ($standaloneWebSearch) { $providerKeys += 'supports_standalone_web_search' }
+    $featureKey = 'standalone_web_search'
+    $featureAssignment = "$featureKey = true"
+    $featuresFound = $false
+    $featureSeen = $false
     $currentSection = ''
     $providerFound = $false
     $topInserted = $false
@@ -452,7 +468,7 @@ function Update-ConfigTomlOnlyTargetedFields {
         }
     }
     $insertProvider = {
-        foreach ($key in $PROVIDER_KEYS) {
+        foreach ($key in $providerKeys) {
             if (-not $SeenProvider.Contains($key)) {
                 $Out.Add("$key = $(Get-ProviderTargetValue $key)")
             }
@@ -467,12 +483,17 @@ function Update-ConfigTomlOnlyTargetedFields {
         if ($isHeader) {
             if ($providerFound -and -not $providerInserted) { & $insertProvider; $providerInserted = $true }
             if (-not $topInserted) { & $insertTop; $topInserted = $true }
+            if ($standaloneWebSearch -and $currentSection -ceq 'features' -and -not $featureSeen) {
+                $Out.Add($featureAssignment)
+            }
 
             $hdr = $trimmed
             $close = $hdr.IndexOf(']')
             if ($close -gt 0) { $hdr = $hdr.Substring(0, $close + 1) }
-            $currentSection = $hdr.TrimStart('[').TrimEnd(']').Trim().Replace('"', '').Replace("'", '')
+            $currentSection = $hdr.TrimStart('[').TrimEnd(']').Trim() -replace '\s*\.\s*', '.'
+            $currentSection = $currentSection.Replace('"', '').Replace("'", '')
             if ($currentSection -eq $providerSection) { $providerFound = $true }
+            if ($currentSection -ceq 'features') { $featuresFound = $true }
 
             $Out.Add($line)
             Update-ScanState $line
@@ -491,13 +512,22 @@ function Update-ConfigTomlOnlyTargetedFields {
             continue
         }
 
-        if ($currentSection -eq $providerSection -and $key -and $PROVIDER_KEYS -contains $key) {
+        if ($currentSection -eq $providerSection -and $key -and $providerKeys -contains $key) {
             $oldValue = Get-TomlValue $trimmed
             $newValue = Get-ProviderTargetValue $key
             Consume-TomlAssignment -Lines $Lines -Index ([ref]$idx)
             if (-not $SeenProvider.Contains($key)) { $Out.Add("$key = $newValue") }
             [void]$SeenProvider.Add($key)
             if ($oldValue -ne $newValue) { $Report.Add("Rewrote [$providerSection].$key`: $(Format-Val $oldValue) -> $newValue") }
+            continue
+        }
+
+        if ($standaloneWebSearch -and $currentSection -ceq 'features' -and $key -ceq $featureKey) {
+            $oldValue = Get-TomlValue $trimmed
+            Consume-TomlAssignment -Lines $Lines -Index ([ref]$idx)
+            if (-not $featureSeen) { $Out.Add($featureAssignment) }
+            $featureSeen = $true
+            if ($oldValue -cne 'true') { $Report.Add("Rewrote [features].$featureKey`: $(Format-Val $oldValue) -> true") }
             continue
         }
 
@@ -508,10 +538,18 @@ function Update-ConfigTomlOnlyTargetedFields {
 
     if ($providerFound -and -not $providerInserted) { & $insertProvider; $providerInserted = $true }
     if (-not $topInserted) { & $insertTop; $topInserted = $true }
+    if ($standaloneWebSearch -and $currentSection -ceq 'features' -and -not $featureSeen) {
+        $Out.Add($featureAssignment)
+    }
     if (-not $providerFound) {
         if ($Out.Count -gt 0 -and $Out[$Out.Count - 1] -ne '') { $Out.Add('') }
         $Out.Add("[$providerSection]")
-        foreach ($key in $PROVIDER_KEYS) { $Out.Add("$key = $(Get-ProviderTargetValue $key)") }
+        & $insertProvider
+    }
+    if ($standaloneWebSearch -and -not $featuresFound) {
+        if ($Out.Count -gt 0 -and $Out[$Out.Count - 1] -ne '') { $Out.Add('') }
+        $Out.Add('[features]')
+        $Out.Add($featureAssignment)
     }
 
     # The installer uses this targeted updater, so apply the desktop setting

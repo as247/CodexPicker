@@ -3,7 +3,7 @@
 # Usage: ./setup.sh <config-id> [--api-endpoint URL]
 
 set -u
-SCRIPT_VERSION='2.1.0'
+SCRIPT_VERSION='2.2'
 DEFAULT_API_ENDPOINT='https://codexpicker.top/api/v1'
 PROVIDER_ID='codexpicker'
 PROVIDER_SECTION=model_providers.$PROVIDER_ID
@@ -24,6 +24,11 @@ ok() { printf '[OK] %s\n' "$1"; }
 warn() { printf '[!]  %s\n' "$1"; }
 die() { printf '\n[X] %s\n' "$1" >&2; exit 1; }
 usage() { printf 'Usage: ./setup.sh <config-id> [--api-endpoint URL]\n'; }
+useStandaloneWebsearch() {
+    printf '%s\n' "$1" | LC_ALL=C awk '
+        { exit(tolower($0) !~ /^https?:\/\/([^\/?#@[:space:]]*@)?api[.]deepseek[.]com(:[0-9]+)?([\/?#]|$)/) }
+    '
+}
 ask() {
     printf '%s ' "$1"
     # stdin may contain this script (curl | bash), so read from the terminal.
@@ -136,6 +141,8 @@ fi
 MODEL_SLUG=$(jq -r '.models[0].slug' "$REMOTE_MODELS")
 MODEL_EFFORT=$(jq -r '[.models[0].supported_reasoning_levels[]?.effort | select(type == "string" and length > 0)][0] // "none"' "$REMOTE_MODELS")
 REASONING_EFFORTS=$(jq -r '[.reasoning_efforts[]? | select(type == "string" and length > 0)] | join(",")' "$REMOTE_CONFIG")
+STANDALONE_WEB_SEARCH=0
+if useStandaloneWebsearch "$PROVIDER_API"; then STANDALONE_WEB_SEARCH=1; fi
 
 printf '\nRemote config: %s (%s)\n' "$PROVIDER_NAME" "$PROVIDER_API"
 if [ -d "$BACKUP_DIR" ]; then
@@ -191,6 +198,8 @@ function section(line,    s) {
     if (multi != "" || depth != 0 || line !~ /^[[:space:]]*\[\[?[^]]+\]\]?[[:space:]]*(#.*)?$/) return "!"
     s = line; sub(/^[[:space:]]*\[\[?/, "", s)
     sub(/\]\]?[[:space:]]*(#.*)?$/, "", s)
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", s)
+    gsub(/[[:space:]]*\.[[:space:]]*/, ".", s)
     gsub(/["\047]/, "", s)
     return s
 }
@@ -203,7 +212,11 @@ function key(line,    s) {
 }
 function missing(kind,    i,k) {
     if (kind == "top") for (i = 1; i <= 4; i++) { k = top_key[i]; if (!seen_top[k]) print k " = " value[i] }
-    if (kind == "provider") for (i = 1; i <= 4; i++) { k = provider_key[i]; if (!seen_provider[k]) print k " = " value[i+4] }
+    if (kind == "provider") {
+        for (i = 1; i <= 4; i++) { k = provider_key[i]; if (!seen_provider[k]) print k " = " value[i+4] }
+        if (standalone_web_search && !seen_standalone_support) print "supports_standalone_web_search = true"
+    }
+    if (kind == "features" && standalone_web_search && !seen_standalone_feature) print "standalone_web_search = true"
     if (kind == "desktop" && !seen_desktop) print desktop_key " = " value[9]
 }
 BEGIN {
@@ -223,9 +236,11 @@ BEGIN {
     if (header != "!") {
         if (!top_done) { missing("top"); top_done = 1 }
         if (current == provider_section) missing("provider")
+        if (current == "features") missing("features")
         if (current == "desktop") missing("desktop")
         current = header
         if (current == provider_section) provider_found = 1
+        if (current == "features") features_found = 1
         if (current == "desktop") desktop_found = 1
         print; scan($0); next
     }
@@ -239,6 +254,14 @@ BEGIN {
             if (!seen_provider[k]) print k " = " value[i+4]
             seen_provider[k] = 1; scan($0); skipping = (multi != "" || depth != 0); next
         }
+        if (standalone_web_search && current == provider_section && k == "supports_standalone_web_search") {
+            if (!seen_standalone_support) print k " = true"
+            seen_standalone_support = 1; scan($0); skipping = (multi != "" || depth != 0); next
+        }
+        if (standalone_web_search && current == "features" && k == "standalone_web_search") {
+            if (!seen_standalone_feature) print k " = true"
+            seen_standalone_feature = 1; scan($0); skipping = (multi != "" || depth != 0); next
+        }
         if (current == "desktop" && k == desktop_key) {
             if (!seen_desktop) print k " = " value[9]
             seen_desktop = 1; scan($0); skipping = (multi != "" || depth != 0); next
@@ -249,17 +272,20 @@ BEGIN {
 END {
     if (!top_done) missing("top")
     if (current == provider_section) missing("provider")
+    if (current == "features") missing("features")
     if (current == "desktop") missing("desktop")
     if (!provider_found) { print ""; print "[" provider_section "]"; missing("provider") }
+    if (standalone_web_search && !features_found) { print ""; print "[features]"; missing("features") }
     if (!desktop_found) { print ""; print "[desktop]"; missing("desktop") }
 }
 AWK
 
-if [ -f "$CONFIG_PATH" ]; then
-    awk -v values_file="$DESIRED_VALUES" -v top_keys="$TOP_KEYS" -v provider_keys="$PROVIDER_KEYS" -v provider_section="$PROVIDER_SECTION" -v desktop_key="$DESKTOP_KEY" -f "$AWK_SCRIPT" "$CONFIG_PATH" > "$UPDATED_CONFIG" || die 'Could not update config.toml.'
-else
-    awk -v values_file="$DESIRED_VALUES" -v top_keys="$TOP_KEYS" -v provider_keys="$PROVIDER_KEYS" -v provider_section="$PROVIDER_SECTION" -v desktop_key="$DESKTOP_KEY" -f "$AWK_SCRIPT" /dev/null > "$UPDATED_CONFIG" || die 'Could not create config.toml.'
-fi
+CONFIG_INPUT=$CONFIG_PATH
+if [ ! -f "$CONFIG_INPUT" ]; then CONFIG_INPUT=/dev/null; fi
+awk -v values_file="$DESIRED_VALUES" -v top_keys="$TOP_KEYS" -v provider_keys="$PROVIDER_KEYS" \
+    -v provider_section="$PROVIDER_SECTION" -v desktop_key="$DESKTOP_KEY" \
+    -v standalone_web_search="$STANDALONE_WEB_SEARCH" -f "$AWK_SCRIPT" "$CONFIG_INPUT" \
+    > "$UPDATED_CONFIG" || die 'Could not write updated config.toml.'
 
 # Preserve the first pre-CodexPicker snapshot while switching config IDs.
 if [ ! -e "$BACKUP_DIR" ]; then
