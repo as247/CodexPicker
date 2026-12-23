@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AgentConfig;
 use App\Models\AiModel;
 use App\Models\AiProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -11,6 +12,28 @@ use Tests\TestCase;
 class ProviderModelSelectionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_config_catalog_uses_the_reordered_model_selection(): void
+    {
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $first = $provider->models()->create(['name' => 'First Model', 'model_id' => 'first-model']);
+        $second = $provider->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
+        $third = $provider->models()->create(['name' => 'Third Model', 'model_id' => 'third-model']);
+
+        $component = Livewire::test('pages::provider', ['slug' => $provider->slug])
+            ->set('selected', [(string) $first->id, (string) $second->id, (string) $third->id])
+            ->call('reorder', 2, 0)
+            ->call('createAgentConfig');
+
+        $config = AgentConfig::query()->sole();
+        $response = $this->getJson(route('api.v1.config.models', $config))->assertOk();
+
+        $this->assertSame(
+            ['third-model', 'first-model', 'second-model'],
+            $component->viewData('selectedModels')->pluck('model_id')->all(),
+        );
+        $this->assertSame(['third-model', 'first-model', 'second-model'], array_column($response->json('models'), 'slug'));
+    }
 
     public function test_model_search_matches_all_words_and_ranks_exact_names_or_ids_first(): void
     {

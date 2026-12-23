@@ -54,8 +54,11 @@ class AgentConfigController extends Controller
             return collect();
         }
 
+        $positions = array_flip(array_unique($modelIds));
+
         return AiModel::query()
             ->whereIn('id', $modelIds)
-            ->get();
+            ->get()
+            ->sortBy(fn (AiModel $model): int => $positions[$model->id]);
     }
 }
