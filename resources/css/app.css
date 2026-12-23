@@ -47,6 +47,37 @@
     }
 }
 
+@layer components {
+    .home-hero {
+        --hero-cyan: rgb(165 243 252 / 0.58);
+        --hero-blue: rgb(219 234 254 / 0.65);
+        --hero-grid: rgb(8 145 178 / 0.08);
+
+        background-image:
+            radial-gradient(ellipse at top right, var(--hero-cyan), transparent 62%),
+            radial-gradient(ellipse at bottom left, var(--hero-blue), transparent 64%);
+    }
+
+    .dark .home-hero {
+        --hero-cyan: rgb(34 211 238 / 0.13);
+        --hero-blue: rgb(99 102 241 / 0.13);
+        --hero-grid: rgb(165 243 252 / 0.08);
+    }
+
+    .home-hero::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        pointer-events: none;
+        content: '';
+        background-image:
+            linear-gradient(to right, var(--hero-grid) 1px, transparent 1px),
+            linear-gradient(to bottom, var(--hero-grid) 1px, transparent 1px);
+        background-size: 36px 36px;
+        mask-image: radial-gradient(ellipse at top right, black, transparent 67%);
+    }
+}
+
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
 }

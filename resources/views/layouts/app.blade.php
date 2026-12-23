@@ -17,12 +17,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @fluxAppearance
 </head>
-<body class="min-h-screen bg-white dark:bg-zinc-800 antialiased">
-<flux:header container class="bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-700">
+<body class="min-h-screen bg-slate-50 antialiased dark:bg-[#11151b]">
+<flux:header container class="border-b border-slate-200 bg-white dark:border-white/10 dark:bg-[#171c23]">
     <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
-    <flux:brand :href="route('home')" name="CodexPicker">
-        <x-slot name="logo" class="size-6 rounded-full bg-cyan-500 text-white text-xs font-bold">
+    <flux:brand :href="route('home')" name="CodexPicker" class="max-sm:me-0!">
+        <x-slot name="logo" class="size-6 rounded-full bg-cyan-800 text-white dark:bg-cyan-300 dark:text-slate-950">
             <flux:icon name="rocket-launch" variant="micro" />
         </x-slot>
     </flux:brand>
@@ -38,15 +38,15 @@
 
     <flux:spacer />
 
-    <flux:button variant="primary" size="sm" :href="route('providers')" wire:navigate icon="arrow-right" class="!rounded-lg">
+    <flux:button variant="outline" size="sm" :href="route('providers')" wire:navigate icon-trailing="arrow-right" icon-trailing:class="max-[360px]:hidden" class="rounded-lg!">
         {{ __('Browse models') }}
     </flux:button>
 </flux:header>
 
-<flux:sidebar sticky collapsible="mobile" class="lg:hidden bg-zinc-50 dark:bg-zinc-900 border-r border-zinc-200 dark:border-zinc-700">
+<flux:sidebar sticky collapsible="mobile" class="border-r border-slate-200 bg-white lg:hidden dark:border-white/10 dark:bg-[#171c23]">
     <flux:sidebar.header>
         <flux:brand :href="route('home')" name="CodexPicker">
-            <x-slot name="logo" class="size-6 rounded-full bg-cyan-500 text-white text-xs font-bold">
+            <x-slot name="logo" class="size-6 rounded-full bg-cyan-800 text-white dark:bg-cyan-300 dark:text-slate-950">
                 <flux:icon name="rocket-launch" variant="micro" />
             </x-slot>
         </flux:brand>
@@ -66,13 +66,13 @@
     <flux:sidebar.spacer />
 </flux:sidebar>
 
-<flux:main container>
+<flux:main container role="main">
     {{ $slot }}
 </flux:main>
 
-<flux:footer class="border-t border-zinc-200 dark:border-zinc-700">
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 py-6">
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+<flux:footer container class="border-t border-slate-200 dark:border-white/10">
+    <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <p class="text-sm text-slate-600 dark:text-slate-400">
             {{ __(':year :app. All rights reserved.', ['year' => now()->year, 'app' => config('app.name', 'Laravel')]) }}
         </p>
 

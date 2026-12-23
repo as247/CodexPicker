@@ -35,6 +35,29 @@ class ProviderModelSelectionTest extends TestCase
         $this->assertSame(['third-model', 'first-model', 'second-model'], array_column($response->json('models'), 'slug'));
     }
 
+    public function test_config_catalog_filters_live_models_in_selection_order_and_falls_back_when_empty(): void
+    {
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $first = $provider->models()->create(['name' => 'First Model', 'model_id' => 'first-model']);
+        $second = $provider->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
+        $third = $provider->models()->create(['name' => 'Third Model', 'model_id' => 'third-model']);
+        $unselected = $provider->models()->create(['name' => 'Unselected Model', 'model_id' => 'unselected-model']);
+
+        $config = AgentConfig::query()->create([
+            'model_ids' => [$third->id, $second->id, $first->id],
+            'live_model_ids' => [$first->id, $third->id, $unselected->id],
+        ]);
+        $url = route('api.v1.config.models', $config);
+
+        $response = $this->getJson($url)->assertOk();
+        $this->assertSame(['third-model', 'first-model'], array_column($response->json('models'), 'slug'));
+
+        $config->update(['live_model_ids' => []]);
+
+        $response = $this->getJson($url)->assertOk();
+        $this->assertSame(['third-model', 'second-model', 'first-model'], array_column($response->json('models'), 'slug'));
+    }
+
     public function test_model_search_matches_all_words_and_ranks_exact_names_or_ids_first(): void
     {
         $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);

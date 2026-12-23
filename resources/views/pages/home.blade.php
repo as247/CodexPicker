@@ -1,89 +1,62 @@
 <x-layouts::app :title="__('AI model providers')">
     @php
         $providers = [
-            ['slug' => 'alibaba', 'name' => 'Alibaba', 'mark' => '阿', 'category' => 'Open models', 'description' => 'Explore the Qwen family and Alibaba Cloud models.', 'color' => 'from-orange-400/20 to-amber-500/5', 'accent' => 'text-orange-300', 'icon' => 'globe-asia-australia'],
-            ['slug' => 'deepseek', 'name' => 'DeepSeek', 'mark' => '深', 'category' => 'Reasoning', 'description' => 'Find capable models built for code and reasoning.', 'color' => 'from-sky-400/20 to-blue-500/5', 'accent' => 'text-sky-300', 'icon' => 'sparkles'],
-            ['slug' => 'openrouter', 'name' => 'OpenRouter', 'mark' => 'OR', 'category' => 'Model marketplace', 'description' => 'Compare models from a broad network of providers.', 'color' => 'from-violet-400/20 to-fuchsia-500/5', 'accent' => 'text-violet-300', 'icon' => 'arrows-right-left'],
-            ['slug' => 'xiaomi', 'name' => 'Xiaomi', 'mark' => 'mi', 'category' => 'Foundation models', 'description' => 'Browse Xiaomi models, pricing, and capabilities.', 'color' => 'from-rose-400/20 to-red-500/5', 'accent' => 'text-rose-300', 'icon' => 'cpu-chip'],
-            ['slug' => 'zai', 'name' => 'Z.ai', 'mark' => 'Z', 'category' => 'Intelligent models', 'description' => 'Discover GLM models from Z.ai.', 'color' => 'from-emerald-400/20 to-teal-500/5', 'accent' => 'text-emerald-300', 'icon' => 'command-line'],
+            ['slug' => 'alibaba', 'name' => 'Alibaba', 'mark' => '阿', 'description' => 'Explore the Qwen family and Alibaba Cloud models.', 'accent' => 'bg-orange-50 text-orange-800 dark:bg-orange-400/15 dark:text-orange-300'],
+            ['slug' => 'deepseek', 'name' => 'DeepSeek', 'mark' => '深', 'description' => 'Find models built for code and reasoning.', 'accent' => 'bg-sky-50 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300'],
+            ['slug' => 'openrouter', 'name' => 'OpenRouter', 'mark' => 'OR', 'description' => 'Compare models from a broad network of providers.', 'accent' => 'bg-violet-50 text-violet-800 dark:bg-violet-400/15 dark:text-violet-300'],
+            ['slug' => 'xiaomi', 'name' => 'Xiaomi', 'mark' => 'mi', 'description' => 'Browse Xiaomi models, pricing, and capabilities.', 'accent' => 'bg-rose-50 text-rose-800 dark:bg-rose-400/15 dark:text-rose-300'],
+            ['slug' => 'zai', 'name' => 'Z.ai', 'mark' => 'Z', 'description' => 'Discover GLM models from Z.ai.', 'accent' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300'],
         ];
     @endphp
 
-    <div class="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#101319] text-white shadow-2xl shadow-black/20">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-            <div class="absolute -right-24 -top-36 size-[32rem] rounded-full bg-cyan-400/[0.09] blur-[100px]"></div>
-            <div class="absolute -left-40 top-52 size-[30rem] rounded-full bg-indigo-500/[0.08] blur-[110px]"></div>
-            <div class="absolute inset-0 opacity-[0.14] [background-image:linear-gradient(rgba(255,255,255,.09)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.09)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"></div>
-        </div>
+    <div class="space-y-10 sm:space-y-12">
+        <section aria-labelledby="home-title" class="home-hero relative isolate overflow-hidden rounded-3xl border border-cyan-950/10 bg-white px-5 py-12 text-center sm:px-10 sm:py-16 lg:py-[4.5rem] dark:border-white/10 dark:bg-[#12171e]">
+            <div class="mx-auto max-w-3xl">
+                <h1 id="home-title" class="text-4xl leading-[1.05] font-semibold tracking-[-0.045em] text-slate-950 sm:text-6xl lg:text-7xl dark:text-white">
+                    Find the right model.
+                    <span class="mt-1 block text-cyan-800 dark:text-cyan-300">Make it yours.</span>
+                </h1>
 
-        <section class="px-6 pb-16 pt-14 sm:px-10 sm:pb-20 sm:pt-20 lg:px-14 lg:pt-24">
-            <div class="mx-auto max-w-4xl text-center">
-                <flux:badge color="zinc" class="mb-6 border border-white/10 bg-white/[0.04] text-zinc-300">
-                    <span class="mr-2 inline-block size-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(103,232,249,.8)]"></span>
-                    Your AI model directory
-                </flux:badge>
+                <p class="mx-auto mt-5 max-w-lg text-balance text-base leading-relaxed text-slate-600 sm:mt-6 sm:text-lg dark:text-slate-300">
+                    Compare AI models across providers and build your Codex configuration.
+                </p>
 
-                <flux:heading level="1" class="!text-5xl !font-semibold !leading-[1.08] !tracking-[-0.055em] text-white sm:!text-6xl lg:!text-7xl">
-                    Find the right model.<br class="hidden sm:block"> Make it yours.
-                </flux:heading>
-
-                <flux:subheading class="mx-auto mt-6 max-w-2xl !text-base !leading-7 text-zinc-400 sm:!text-lg">
-                    Explore AI providers, compare model details, and build a Codex-ready configuration — all in one place.
-                </flux:subheading>
-
-                <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                    <flux:button variant="primary" :href="route('providers')" wire:navigate icon="squares-2x2" class="!rounded-xl !bg-cyan-300 !px-5 !py-3 !font-semibold !text-zinc-950 hover:!bg-cyan-200">
+                <div class="mx-auto mt-7 flex max-w-xs flex-col justify-center gap-3 sm:mt-8 sm:max-w-none sm:flex-row">
+                    <a href="{{ route('providers') }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200 dark:focus-visible:outline-cyan-300">
+                        <flux:icon name="squares-2x2" variant="micro" class="size-4" />
                         Explore providers
-                    </flux:button>
-                    <a href="#featured-providers" class="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-medium text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white">
-                        Browse featured models <flux:icon name="arrow-down" variant="micro" class="size-4" />
+                    </a>
+                    <a href="#featured-providers" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-cyan-700/35 hover:text-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-cyan-300/60 dark:hover:text-cyan-200 dark:focus-visible:outline-cyan-300">
+                        Featured providers <flux:icon name="arrow-down" variant="micro" class="size-4" />
                     </a>
                 </div>
             </div>
-
-            <div class="mx-auto mt-14 flex max-w-3xl flex-wrap items-center justify-center gap-x-7 gap-y-3 border-t border-white/[0.08] pt-6 text-xs font-medium tracking-wide text-zinc-500 sm:mt-16">
-                <span class="inline-flex items-center gap-2"><flux:icon name="magnifying-glass" variant="micro" class="size-4 text-zinc-400" /> Discover models</span>
-                <span class="hidden size-1 rounded-full bg-zinc-700 sm:block"></span>
-                <span class="inline-flex items-center gap-2"><flux:icon name="arrows-up-down" variant="micro" class="size-4 text-zinc-400" /> Compare capabilities</span>
-                <span class="hidden size-1 rounded-full bg-zinc-700 sm:block"></span>
-                <span class="inline-flex items-center gap-2"><flux:icon name="command-line" variant="micro" class="size-4 text-zinc-400" /> Configure Codex</span>
-            </div>
         </section>
 
-        <section id="featured-providers" class="border-t border-white/[0.08] bg-black/20 px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
-            <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <flux:heading level="2" size="lg" class="!font-semibold !tracking-tight text-white">Featured providers</flux:heading>
-                    <p class="mt-1.5 text-sm text-zinc-500">A few good places to start exploring.</p>
-                </div>
-                <a href="{{ route('providers') }}" wire:navigate class="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300 transition hover:text-cyan-200">
+        <section id="featured-providers" aria-labelledby="featured-providers-title" class="scroll-mt-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 sm:mb-5">
+                <h2 id="featured-providers-title" class="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Featured providers</h2>
+                <a href="{{ route('providers') }}" wire:navigate class="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold text-cyan-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:text-cyan-300 dark:focus-visible:outline-cyan-300">
                     View all providers <flux:icon name="arrow-right" variant="micro" class="size-4" />
                 </a>
             </div>
 
-            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <ul class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
                 @foreach ($providers as $provider)
-                    <a href="{{ route('provider', ['slug' => $provider['slug']]) }}" wire:navigate class="group relative flex min-h-48 flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-white/[0.025] p-5 transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:bg-white/[0.055] focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
-                        <div aria-hidden="true" class="pointer-events-none absolute -right-12 -top-14 size-36 rounded-full bg-gradient-to-br {{ $provider['color'] }} blur-2xl transition duration-300 group-hover:scale-125"></div>
-                        <div class="relative flex items-center justify-between">
-                            <span class="flex size-10 items-center justify-center rounded-xl border border-white/[0.08] bg-black/20 text-base font-semibold {{ $provider['accent'] }}">
+                    <li>
+                        <a href="{{ route('provider', ['slug' => $provider['slug']]) }}" wire:navigate class="group grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 transition-colors hover:border-cyan-700/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-y-3 sm:p-5 dark:border-white/10 dark:bg-[#171c23] dark:hover:border-cyan-300/55 dark:focus-visible:outline-cyan-300">
+                            <span aria-hidden="true" class="flex size-10 items-center justify-center rounded-xl text-sm font-semibold {{ $provider['accent'] }}">
                                 {{ $provider['mark'] }}
                             </span>
-                            <flux:icon name="arrow-up-right" variant="micro" class="size-4 text-zinc-600 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-300" />
-                        </div>
-                        <div class="relative mt-5">
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">{{ $provider['category'] }}</p>
-                            <h3 class="mt-1 text-base font-semibold tracking-tight text-zinc-100">{{ $provider['name'] }}</h3>
-                            <p class="mt-2 text-xs leading-5 text-zinc-500">{{ $provider['description'] }}</p>
-                        </div>
-                    </a>
+                            <div class="sm:col-span-2 sm:row-start-2">
+                                <h3 class="text-base font-semibold text-slate-950 dark:text-white">{{ $provider['name'] }}</h3>
+                                <p class="mt-1 text-sm leading-5 text-slate-600 dark:text-slate-300">{{ $provider['description'] }}</p>
+                            </div>
+                            <flux:icon name="arrow-up-right" variant="micro" class="size-4 self-center text-slate-500 transition-colors group-hover:text-cyan-800 sm:col-start-2 sm:row-start-1 dark:text-slate-400 dark:group-hover:text-cyan-300" />
+                        </a>
+                    </li>
                 @endforeach
-            </div>
+            </ul>
         </section>
-
-        <footer class="flex flex-col gap-3 border-t border-white/[0.08] px-6 py-5 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between sm:px-10 lg:px-14">
-            <span>CodexPicker <span class="text-zinc-700">·</span> A clearer way to choose your next model.</span>
-            <span class="inline-flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-emerald-400"></span> Built for builders</span>
-        </footer>
     </div>
 </x-layouts::app>

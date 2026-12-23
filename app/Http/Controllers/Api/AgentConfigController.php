@@ -49,6 +49,11 @@ class AgentConfigController extends Controller
     private function resolveModels(AgentConfig $config): Collection
     {
         $modelIds = $config->model_ids ?? [];
+        $liveModelIds = $config->live_model_ids ?? [];
+
+        if ($liveModelIds !== []) {
+            $modelIds = array_intersect($modelIds, $liveModelIds);
+        }
 
         if ($modelIds === []) {
             return collect();
