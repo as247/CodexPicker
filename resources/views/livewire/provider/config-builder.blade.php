@@ -275,8 +275,35 @@ new class extends Component
                     </div>
 
                     <div class="mt-3 rounded-lg border border-zinc-200 bg-zinc-950 p-3 font-mono text-sm text-zinc-100 dark:border-zinc-700">
-                        <div x-show="tab === 'windows'">{{ $setupCommands['windows'] }}</div>
-                        <div x-show="tab === 'linux'" x-cloak>{{ $setupCommands['linux'] }}</div>
+                        @foreach ($setupCommands as $platform => $command)
+                            <div
+                                x-show="tab === '{{ $platform }}'"
+                                @if ($platform !== 'windows') x-cloak @endif
+                                x-data="{
+                                    copyStatus: '',
+                                    async copyCommand() {
+                                        try {
+                                            await navigator.clipboard.writeText(this.$refs.command.textContent);
+                                            this.copyStatus = 'Copied';
+                                        } catch {
+                                            this.copyStatus = 'Could not copy';
+                                        }
+                                    },
+                                }"
+                            >
+                                <div class="flex items-start gap-3">
+                                    <code x-ref="command" class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ $command }}</code>
+                                    <flux:button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        class="dark shrink-0 font-sans"
+                                        x-on:click="copyCommand()"
+                                    >Copy</flux:button>
+                                </div>
+                                <p role="status" x-show="copyStatus" x-text="copyStatus" class="mt-1 text-right font-sans text-xs text-zinc-300"></p>
+                            </div>
+                        @endforeach
                     </div>
                 </div>
             @endif
