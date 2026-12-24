@@ -41,6 +41,7 @@ new class extends Livewire\Component
     {
         return [
             'providers' => AiProvider::query()
+                ->has('models')
                 ->withCount('models')
                 ->when($this->search !== '', fn (Builder $query) => $query->where('name', 'like', '%'.$this->search.'%'))
                 ->orderBy($this->sortField, $this->sortDirection)
