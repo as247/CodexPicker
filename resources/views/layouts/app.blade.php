@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -38,9 +38,20 @@
 
     <flux:spacer />
 
-    <flux:button variant="outline" size="sm" :href="route('providers')" wire:navigate icon-trailing="arrow-right" icon-trailing:class="max-[360px]:hidden" class="rounded-lg!">
-        {{ __('Browse models') }}
-    </flux:button>
+    <flux:dropdown x-data align="end">
+        <flux:button variant="outline" size="sm" square class="rounded-lg!" :aria-label="__('Appearance')">
+            <flux:icon.sun variant="mini" class="dark:hidden" />
+            <flux:icon.moon variant="mini" class="hidden dark:block" />
+        </flux:button>
+
+        <flux:menu>
+            <flux:menu.radio.group x-model="$flux.appearance">
+                <flux:menu.radio value="light" icon:trailing="sun">{{ __('Light') }}</flux:menu.radio>
+                <flux:menu.radio value="dark" icon:trailing="moon">{{ __('Dark') }}</flux:menu.radio>
+                <flux:menu.radio value="system" icon:trailing="computer-desktop">{{ __('System') }}</flux:menu.radio>
+            </flux:menu.radio.group>
+        </flux:menu>
+    </flux:dropdown>
 </flux:header>
 
 <flux:sidebar sticky collapsible="mobile" class="border-r border-slate-200 bg-white lg:hidden dark:border-white/10 dark:bg-[#171c23]">
