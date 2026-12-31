@@ -46,6 +46,11 @@ class CodexModelResource extends JsonResource
             'tool_call' => $this->resource->supports_tools,
             'tool_mode' => null,
         ];
+        if($this->resource->provider?->slug==='meta') {
+            $mapped['supports_search_tool']=false;
+            $mapped['web_search_tool_type']='text';
+            $mapped['apply_patch_tool_type']=null;
+        }
 
         return $this->mergeWithDefaults($defaults, $mapped);
     }

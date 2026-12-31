@@ -13,6 +13,25 @@ class ProviderModelSelectionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_only_openrouter_models_link_to_their_model_pages_in_a_new_tab(): void
+    {
+        $openRouter = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
+        $otherProvider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $model = ['name' => 'GLM 5.3 (free)', 'model_id' => 'z-ai/glm-5.3:free'];
+
+        $openRouter->models()->create($model);
+        $otherProvider->models()->create($model);
+
+        $href = 'href="https://openrouter.ai/z-ai/glm-5.3:free"';
+
+        Livewire::test('pages::provider', ['slug' => $openRouter->slug])
+            ->assertSeeHtml($href.' target="_blank" rel="noopener"');
+
+        Livewire::test('pages::provider', ['slug' => $otherProvider->slug])
+            ->assertSee($model['name'])
+            ->assertDontSeeHtml($href);
+    }
+
     public function test_config_catalog_uses_the_reordered_model_selection(): void
     {
         $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);

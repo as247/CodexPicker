@@ -119,7 +119,7 @@ new class extends Livewire\Component
     #[Computed]
     public function models(): LengthAwarePaginator
     {
-        $query = AiModel::query()->where('provider_id', $this->provider->id);
+        $query = AiModel::query()->with('provider')->where('provider_id', $this->provider->id);
         $terms = preg_split('/[\s-]+/u', $this->search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         foreach ($terms as $term) {
@@ -161,7 +161,7 @@ new class extends Livewire\Component
             'models' => $this->models,
             'selectedModels' => $this->selected === []
                 ? collect()
-                : AiModel::query()
+                : AiModel::query()->with('provider')
                     ->whereIn('id', $this->selected)
                     ->get()
                     ->sortBy(fn (AiModel $model): int => (int) array_search((int) $model->id, array_map(intval(...), $this->selected)))

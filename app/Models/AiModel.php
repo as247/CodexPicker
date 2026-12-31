@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,8 +35,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|string|null $release_date
  * @property Carbon|string|null $last_updated
  * @property string $source
+ * @property string|null $view_link
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ *
+ * @property AiProvider $provider
  */
 class AiModel extends Model
 {
@@ -72,6 +76,17 @@ class AiModel extends Model
             'release_date' => 'date',
             'last_updated' => 'date',
         ];
+    }
+
+    /** @return Attribute<string|null, never> */
+    protected function viewLink(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => match ($this->provider?->slug) {
+                'openrouter' => "https://openrouter.ai/{$this->model_id}",
+                default => null,
+            },
+        );
     }
 
     /** @return BelongsTo<AiProvider, $this> */

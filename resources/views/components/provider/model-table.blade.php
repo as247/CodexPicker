@@ -36,7 +36,13 @@
                 </flux:table.cell>
 
                 <flux:table.cell>
-                    <div class="font-medium">{{ $model->name }}</div>
+                    @if ($model->view_link)
+                        <flux:link href="{{ $model->view_link }}" target="_blank" rel="noopener">
+                            {{ $model->name }}
+                        </flux:link>
+                    @else
+                        <div class="font-medium">{{ $model->name }}</div>
+                    @endif
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $model->model_id }}</div>
                 </flux:table.cell>
 
