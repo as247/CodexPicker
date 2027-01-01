@@ -17,7 +17,7 @@ class ExportCodexModelsCommand extends Command
 
     public function handle(): int
     {
-        $query = AiModel::query();
+        $query = AiModel::query()->with('provider:id,slug');
 
         if ($filter = (string) $this->option('filter')) {
             $keys = array_map('trim', explode(',', $filter));

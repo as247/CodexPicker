@@ -45,12 +45,10 @@ return new class extends Migration
             $table->decimal('cache_read_price', 20, 8)->nullable();
             $table->decimal('cache_write_price', 20, 6)->nullable();
 
-
             // Flexible configuration
             $table->json('reasoning_config')->nullable();
             $table->json('supported_parameters')->nullable();
             $table->json('pricing_rules')->nullable();
-
 
             // Meta
             $table->date('release_date')->nullable();

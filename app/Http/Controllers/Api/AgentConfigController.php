@@ -62,6 +62,7 @@ class AgentConfigController extends Controller
         $positions = array_flip(array_unique($modelIds));
 
         return AiModel::query()
+            ->with('provider:id,slug')
             ->whereIn('id', $modelIds)
             ->get()
             ->sortBy(fn (AiModel $model): int => $positions[$model->id]);

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Database\Factories\AiModelFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,21 +38,22 @@ use Illuminate\Support\Carbon;
  * @property string|null $view_link
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
- *
- * @property AiProvider $provider
+ * @property AiProvider|null $provider
  */
 class AiModel extends Model
 {
+    /** @use HasFactory<AiModelFactory> */
     use HasFactory;
 
-    #[Fillable([
+    protected $fillable = [
         'provider_id', 'model_id', 'name', 'description', 'family',
         'context_window', 'max_output_tokens', 'input_modalities', 'output_modalities',
         'supports_reasoning', 'supports_tools', 'supports_structured_output',
         'supports_temperature', 'open_weights', 'input_price', 'output_price',
         'cache_read_price', 'cache_write_price', 'reasoning_config',
         'supported_parameters', 'pricing_rules', 'release_date', 'last_updated', 'source',
-    ])]
+    ];
+
     protected $guarded = [];
 
     public static function isExcludedOpenRouterId(string $modelId): bool

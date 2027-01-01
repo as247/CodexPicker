@@ -85,6 +85,8 @@ class ImportAiCatalogCommand extends Command
     /**
      * @param  array<string, array<string, mixed>>  $providers
      * @param  array<int, true>|null  $allUpdatedOrCreatedIds
+     *
+     * @param-out array<int, true>|null  $allUpdatedOrCreatedIds
      */
     private function importModelsDev(array $providers, ?array &$allUpdatedOrCreatedIds): void
     {
@@ -126,7 +128,7 @@ class ImportAiCatalogCommand extends Command
                         ->pluck('id');
 
                     foreach ($ids as $id) {
-                        $allUpdatedOrCreatedIds[$id] = true;
+                        $allUpdatedOrCreatedIds[(int) $id] = true;
                     }
                 }
             }
@@ -197,6 +199,8 @@ class ImportAiCatalogCommand extends Command
     /**
      * @param  list<array<string, mixed>>  $models
      * @param  array<int, true>|null  $allUpdatedOrCreatedIds
+     *
+     * @param-out array<int, true>|null  $allUpdatedOrCreatedIds
      */
     private function importOpenrouter(array $models, ?array &$allUpdatedOrCreatedIds): void
     {

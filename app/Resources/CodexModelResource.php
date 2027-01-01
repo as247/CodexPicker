@@ -5,6 +5,7 @@ namespace App\Resources;
 use App\Models\AiModel;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Maps an AiModel record to the Codex model definition format.
@@ -19,7 +20,8 @@ use Illuminate\Support\Arr;
  */
 class CodexModelResource extends JsonResource
 {
-    protected $templateModel='gpt-6.2-sol';
+    protected string $templateModel = 'gpt-6.2-sol';
+
     public function __construct(AiModel $resource)
     {
         parent::__construct($resource);
@@ -28,7 +30,7 @@ class CodexModelResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    public function toArray($request): array
+    public function toArray(mixed $request): array
     {
         $defaults = $this->templateDefaults();
 
@@ -46,10 +48,10 @@ class CodexModelResource extends JsonResource
             'tool_call' => $this->resource->supports_tools,
             'tool_mode' => null,
         ];
-        if($this->resource->provider?->slug==='meta') {
-            $mapped['supports_search_tool']=false;
-            $mapped['web_search_tool_type']='text';
-            $mapped['apply_patch_tool_type']=null;
+        if ($this->resource->provider?->slug === 'meta') {
+            $mapped['supports_search_tool'] = false;
+            $mapped['web_search_tool_type'] = 'text';
+            $mapped['apply_patch_tool_type'] = null;
         }
 
         return $this->mergeWithDefaults($defaults, $mapped);
@@ -76,27 +78,45 @@ class CodexModelResource extends JsonResource
      */
     private function templateDefaults(): array
     {
-        $contents = file_get_contents(resource_path('json/codex-template.json'));
+        $path = resource_path('json/codex-template.json');
 
-        if ($contents === false) {
+        if (! is_file($path)) {
             throw new \RuntimeException('Codex template not found at [resources/json/codex-template.json].');
         }
 
-        /** @var array{models: list<array<string, mixed>>}|null $template */
-        $template = json_decode($contents, true);
-        $models=$template['models']??[];
+        $modifiedAt = filemtime($path);
 
-        if (!is_array($models) || !($models)) {
-            throw new \RuntimeException('Codex template does not contain a model definition.');
-        }
-        foreach ($models as $model){
-            $slug=$model['slug']??'';
-            if($slug===$this->templateModel){
-                return $model;
-            }
-        }
-        throw new \RuntimeException('Model not found.');
+        /** @var array<string, mixed> $defaults */
+        $defaults = Cache::rememberForever(
+            "codex-template:{$this->templateModel}:{$modifiedAt}",
+            function () use ($path): array {
+                $contents = file_get_contents($path);
 
+                if ($contents === false) {
+                    throw new \RuntimeException('Codex template not found at [resources/json/codex-template.json].');
+                }
+
+                /** @var array{models: list<array<string, mixed>>}|null $template */
+                $template = json_decode($contents, true);
+                $models = $template['models'] ?? [];
+
+                if (! $models) {
+                    throw new \RuntimeException('Codex template does not contain a model definition.');
+                }
+
+                foreach ($models as $model) {
+                    $slug = $model['slug'] ?? '';
+
+                    if ($slug === $this->templateModel) {
+                        return $model;
+                    }
+                }
+
+                throw new \RuntimeException('Model not found.');
+            },
+        );
+
+        return $defaults;
     }
 
     /**
@@ -140,10 +160,10 @@ class CodexModelResource extends JsonResource
             'max' => 'Maximum reasoning depth for the hardest problems',
         ];
 
-        return array_map(
+        return array_values(array_map(
             fn (string $effort): array => ['effort' => $effort, 'description' => $descriptions[$effort] ?? ucfirst($effort).' reasoning'],
             $efforts,
-        );
+        ));
     }
 
     private function defaultReasoningSummary(): string

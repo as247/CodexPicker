@@ -17,11 +17,10 @@ class AiModelFactory extends Factory
     {
         return [
             'provider_id' => AiProvider::factory(),
-            'model_key' => 'example/model',
+            'model_id' => 'example/model',
             'name' => 'Example Model',
             'description' => 'Example model used for tests.',
             'context_window' => 128000,
-            'reasoning' => false,
             'supports_reasoning' => false,
             'supports_tools' => false,
             'supports_structured_output' => false,
