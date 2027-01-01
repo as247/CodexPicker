@@ -36,6 +36,7 @@ $PROVIDER_ID = 'codexpicker'
 $ABORT_SENTINEL = '__CODEXPICKER_SETUP_ABORT__'
 $TARGET_KEYS = @('model', 'model_provider', 'model_reasoning_effort', 'model_catalog_json')
 $PROVIDER_KEYS = @('name', 'base_url', 'wire_api', 'experimental_bearer_token')
+$INVALID_CONFIG_MESSAGE = 'Invalid config please visit https://codexpicker.top to generate another config'
 
 function Write-Ok {
     param([string]$Message)
@@ -108,6 +109,9 @@ function Get-RemoteJson {
         if ($null -eq $response) { throw 'The server returned an empty response.' }
         return $response
     } catch {
+        $statusCode = 0
+        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { $statusCode = 0 }
+        if ($statusCode -eq 404) { throw $INVALID_CONFIG_MESSAGE }
         throw "Failed to read $Description.`nURL: $Url`n$($_.Exception.Message)"
     }
 }
@@ -125,6 +129,9 @@ function Get-RemoteJsonText {
         $null = $content | ConvertFrom-Json
         return $content
     } catch {
+        $statusCode = 0
+        try { $statusCode = [int]$_.Exception.Response.StatusCode } catch { $statusCode = 0 }
+        if ($statusCode -eq 404) { throw $INVALID_CONFIG_MESSAGE }
         throw "Failed to read $Description.`nURL: $Url`n$($_.Exception.Message)"
     }
 }
@@ -691,6 +698,7 @@ the directory is created, or set CODEX_HOME and try again.
     $apiError = ''
     try {
         $remoteConfig = Get-RemoteJson -Url $configUrl -Description "remote config for id '$ConfigId'"
+        if ($remoteConfig.PSObject.Properties.Name -contains 'error') { throw $INVALID_CONFIG_MESSAGE }
         if ($null -eq $remoteConfig.provider) { throw "Response is missing 'provider'." }
         if ([string]::IsNullOrWhiteSpace([string]$remoteConfig.provider.name)) {
             throw "Response is missing 'provider.name'."
@@ -721,6 +729,7 @@ the directory is created, or set CODEX_HOME and try again.
 
         $catalogJson = Get-RemoteJsonText -Url $modelsUrl -Description "model catalog for config id '$ConfigId'"
         $catalogObject = $catalogJson | ConvertFrom-Json
+        if ($catalogObject.PSObject.Properties.Name -contains 'error') { throw $INVALID_CONFIG_MESSAGE }
         if ($null -eq $catalogObject.models -or @($catalogObject.models).Count -eq 0) {
             throw "The model catalog does not contain any models."
         }

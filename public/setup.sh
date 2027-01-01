@@ -98,7 +98,10 @@ CONFIG_URL=$API_ENDPOINT/config/$ENCODED_ID
 MODELS_URL=$CONFIG_URL/models
 API_ERROR=''
 printf 'GET %s\n' "$CONFIG_URL"
-if ! curl -fsSL --max-time 30 "$CONFIG_URL" -o "$REMOTE_CONFIG"; then
+CONFIG_HTTP_CODE=$(curl -sSL --max-time 30 -w '%{http_code}' "$CONFIG_URL" -o "$REMOTE_CONFIG" 2>/dev/null) || CONFIG_HTTP_CODE='000'
+if [ "$CONFIG_HTTP_CODE" = '404' ] || jq -e 'has("error")' "$REMOTE_CONFIG" >/dev/null 2>&1; then
+    API_ERROR='Invalid config please visit https://codexpicker.top to generate another config'
+elif [ "$CONFIG_HTTP_CODE" != '200' ]; then
     API_ERROR='Could not read the remote config.'
 elif ! jq -e '.provider | type == "object"' "$REMOTE_CONFIG" >/dev/null 2>&1; then
     API_ERROR='Remote config has no provider.'
@@ -117,7 +120,10 @@ else
     fi
     if [ -z "$API_ERROR" ]; then
         printf 'GET %s\n' "$MODELS_URL"
-        if ! curl -fsSL --max-time 30 "$MODELS_URL" -o "$REMOTE_MODELS"; then
+        MODELS_HTTP_CODE=$(curl -sSL --max-time 30 -w '%{http_code}' "$MODELS_URL" -o "$REMOTE_MODELS" 2>/dev/null) || MODELS_HTTP_CODE='000'
+        if [ "$MODELS_HTTP_CODE" = '404' ] || jq -e 'has("error")' "$REMOTE_MODELS" >/dev/null 2>&1; then
+            API_ERROR='Invalid config please visit https://codexpicker.top to generate another config'
+        elif [ "$MODELS_HTTP_CODE" != '200' ]; then
             API_ERROR='Could not read the model catalog.'
         elif ! jq -e '.models | type == "array" and length > 0' "$REMOTE_MODELS" >/dev/null 2>&1; then
             API_ERROR='The model catalog contains no models.'

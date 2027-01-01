@@ -11,8 +11,14 @@ use Illuminate\Support\Collection;
 
 class AgentConfigController extends Controller
 {
-    public function show(AgentConfig $config): JsonResponse
+    public function show(string $config): JsonResponse
     {
+        $config = AgentConfig::query()->find($config);
+
+        if ($config === null) {
+            return $this->invalidConfigResponse();
+        }
+
         $models = $this->resolveModels($config);
         $reasoningEfforts = $models
             ->flatMap(fn (AiModel $model): array => (array) ($model->reasoning_config['supported_efforts'] ?? []))
@@ -29,8 +35,14 @@ class AgentConfigController extends Controller
         ]);
     }
 
-    public function models(AgentConfig $config): JsonResponse
+    public function models(string $config): JsonResponse
     {
+        $config = AgentConfig::query()->find($config);
+
+        if ($config === null) {
+            return $this->invalidConfigResponse();
+        }
+
         $models = $this->resolveModels($config);
 
         $payload = [
@@ -41,6 +53,15 @@ class AgentConfigController extends Controller
         ];
 
         return response()->json($payload, options: JSON_PRETTY_PRINT);
+    }
+
+    private function invalidConfigResponse(): JsonResponse
+    {
+        $siteUrl = rtrim((string) config('app.url'), '/');
+
+        return response()->json([
+            'error' => 'Invalid config please visit '.$siteUrl.' to generate another config',
+        ], 404);
     }
 
     /**
