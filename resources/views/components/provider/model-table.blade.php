@@ -5,6 +5,8 @@
     'sortDirection',
     'formatCost',
     'formatModalities',
+    'showProvider' => false,
+    'selectionProvider' => null,
 ])
 
 <flux:table :paginate="$models">
@@ -16,12 +18,15 @@
                 wire:loading.attr="disabled"
                 wire:target="togglePageSelection"
                 :disabled="$pageModelIds === []"
-                aria-label="Select all models on this page"
+                aria-label="{{ $selectionProvider ? 'Select all models from '.$selectionProvider->name.' on this page' : 'Select all models on this page' }}"
                 x-data="{ pageModelIds: @js($pageModelIds) }"
                 x-effect="$el.checked = pageModelIds.length > 0 && pageModelIds.every(id => $wire.selected.some(selectedId => Number(selectedId) === id))"
             />
         </flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">Model</flux:table.column>
+        @if ($showProvider)
+            <flux:table.column sortable :sorted="$sortField === 'provider'" :direction="$sortDirection" wire:click="sortBy('provider')">Provider</flux:table.column>
+        @endif
         <flux:table.column sortable :sorted="$sortField === 'input_price'" :direction="$sortDirection" wire:click="sortBy('input_price')">Input price</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'output_price'" :direction="$sortDirection" wire:click="sortBy('output_price')">Output price</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'context_window'" :direction="$sortDirection" wire:click="sortBy('context_window')">Context</flux:table.column>
@@ -32,7 +37,12 @@
         @foreach ($models as $model)
             <flux:table.row :key="$model->id">
                 <flux:table.cell>
-                    <flux:checkbox wire:model.live="selected" value="{{ $model->id }}" />
+                    <flux:checkbox
+                        wire:model.live="selected"
+                        value="{{ $model->id }}"
+                        :disabled="$showProvider && $selectionProvider !== null && $model->provider_id !== $selectionProvider->id"
+                        aria-label="Select {{ $model->name }}"
+                    />
                 </flux:table.cell>
 
                 <flux:table.cell>
@@ -45,6 +55,14 @@
                     @endif
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $model->model_id }}</div>
                 </flux:table.cell>
+
+                @if ($showProvider)
+                    <flux:table.cell>
+                        <flux:link :href="route('provider', ['slug' => $model->provider->slug])" wire:navigate>
+                            {{ $model->provider->name }}
+                        </flux:link>
+                    </flux:table.cell>
+                @endif
 
                 <flux:table.cell class="tabular-nums">{{ $formatCost($model->input_price) }}</flux:table.cell>
 

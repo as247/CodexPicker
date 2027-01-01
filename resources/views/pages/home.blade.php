@@ -1,7 +1,7 @@
 <x-layouts::app :title="__('AI model providers')">
     @php
         $providers = [
-            ['slug' => 'alibaba', 'name' => 'Alibaba', 'mark' => '阿', 'description' => 'Explore the Qwen family and Alibaba Cloud models.', 'accent' => 'bg-orange-50 text-orange-800 dark:bg-orange-400/15 dark:text-orange-300'],
+            ['slug' => 'meta', 'name' => 'Meta', 'mark' => 'M', 'description' => 'Explore Muse Spark models from Meta.', 'accent' => 'bg-blue-50 text-blue-800 dark:bg-blue-400/15 dark:text-blue-300'],
             ['slug' => 'deepseek', 'name' => 'DeepSeek', 'mark' => '深', 'description' => 'Find models built for code and reasoning.', 'accent' => 'bg-sky-50 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300'],
             ['slug' => 'openrouter', 'name' => 'OpenRouter', 'mark' => 'OR', 'description' => 'Compare models from a broad network of providers.', 'accent' => 'bg-violet-50 text-violet-800 dark:bg-violet-400/15 dark:text-violet-300'],
             ['slug' => 'xiaomi', 'name' => 'Xiaomi', 'mark' => 'mi', 'description' => 'Browse Xiaomi models, pricing, and capabilities.', 'accent' => 'bg-rose-50 text-rose-800 dark:bg-rose-400/15 dark:text-rose-300'],

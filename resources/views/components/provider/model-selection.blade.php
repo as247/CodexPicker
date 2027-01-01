@@ -1,6 +1,8 @@
 @props([
     'selectedModels',
     'count' => 0,
+    'showProvider' => false,
+    'selectionProvider' => null,
 ])
 
 <aside
@@ -13,6 +15,16 @@
     </div>
 
     <p class="mb-3 text-xs text-zinc-500 dark:text-zinc-400">Drag to reorder. Click x to remove.</p>
+
+    @if ($showProvider)
+        <p class="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
+            @if ($selectionProvider)
+                Selection is limited to {{ $selectionProvider->name }} until you clear it.
+            @else
+                Choose a model to select its provider for this config.
+            @endif
+        </p>
+    @endif
 
     @if ($count > 0)
         <button

@@ -135,4 +135,66 @@ class ProviderModelSelectionTest extends TestCase
             ->call('togglePageSelection')
             ->assertSetStrict('selected', [...$secondPage, $modelIds[0]]);
     }
+
+    public function test_models_route_lists_all_providers_and_sorts_by_provider_name(): void
+    {
+        $zulu = AiProvider::query()->create(['slug' => 'zulu', 'name' => 'Zulu']);
+        $alpha = AiProvider::query()->create(['slug' => 'alpha', 'name' => 'Alpha']);
+        $zulu->models()->create(['name' => 'First Model', 'model_id' => 'first-model']);
+        $alpha->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
+
+        $this->get(route('models'))
+            ->assertOk()
+            ->assertSeeInOrder(['First Model', 'Second Model'])
+            ->assertSee(route('provider', ['slug' => $zulu->slug]))
+            ->assertSee(route('provider', ['slug' => $alpha->slug]));
+
+        $this->get(route('provider', ['slug' => $zulu->slug]))
+            ->assertOk()
+            ->assertSee('First Model')
+            ->assertDontSee('Second Model');
+
+        Livewire::test('pages::provider')
+            ->call('sortBy', 'provider')
+            ->assertSeeInOrder(['Second Model', 'First Model'])
+            ->call('sortBy', 'provider')
+            ->assertSeeInOrder(['First Model', 'Second Model']);
+    }
+
+    public function test_models_selection_locks_to_one_provider_and_builds_its_config(): void
+    {
+        $alpha = AiProvider::query()->create(['slug' => 'alpha', 'name' => 'Alpha', 'api' => 'https://alpha.example']);
+        $beta = AiProvider::query()->create(['slug' => 'beta', 'name' => 'Beta']);
+        $first = $alpha->models()->create(['name' => 'First Model', 'model_id' => 'first-model']);
+        $second = $alpha->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
+        $other = $beta->models()->create(['name' => 'Other Model', 'model_id' => 'other-model']);
+
+        $component = Livewire::test('pages::provider')
+            ->call('togglePageSelection')
+            ->assertSetStrict('selected', [])
+            ->set('selected', [(string) $first->id])
+            ->set('selected', [(string) $other->id, (string) $first->id])
+            ->assertSetStrict('selected', [(string) $first->id])
+            ->set('search', 'Other Model')
+            ->call('togglePageSelection')
+            ->assertSetStrict('selected', [(string) $first->id])
+            ->set('search', '')
+            ->call('togglePageSelection')
+            ->assertSetStrict('selected', [(string) $first->id, $second->id])
+            ->call('reorder', 1, 0)
+            ->call('createAgentConfig');
+
+        $config = AgentConfig::query()->sole();
+        $this->assertSame('Alpha', $config->provider_name);
+        $this->assertSame('https://alpha.example', $config->provider_api);
+        $this->assertSame([$second->id, $first->id], $config->model_ids);
+        $component->assertDispatched('load-codex-config', provider: $alpha->id, config: $config->id);
+
+        $component->set('selected', [])
+            ->set('selected', [(string) $other->id])
+            ->assertSetStrict('selected', [(string) $other->id])
+            ->call('removeSelected', $other->id)
+            ->set('selected', [(string) $first->id])
+            ->assertSetStrict('selected', [(string) $first->id]);
+    }
 }

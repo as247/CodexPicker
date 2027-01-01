@@ -34,6 +34,9 @@
         <flux:navbar.item :href="route('providers')" :current="request()->routeIs('providers')" wire:navigate>
             {{ __('Providers') }}
         </flux:navbar.item>
+        <flux:navbar.item :href="route('models')" :current="request()->routeIs('models')" wire:navigate>
+            {{ __('Models') }}
+        </flux:navbar.item>
     </flux:navbar>
 
     <flux:spacer />
@@ -71,6 +74,9 @@
         </flux:sidebar.item>
         <flux:sidebar.item icon="squares-2x2" :href="route('providers')" :current="request()->routeIs('providers')" wire:navigate>
             {{ __('Providers') }}
+        </flux:sidebar.item>
+        <flux:sidebar.item icon="cube" :href="route('models')" :current="request()->routeIs('models')" wire:navigate>
+            {{ __('Models') }}
         </flux:sidebar.item>
     </flux:sidebar.nav>
 
