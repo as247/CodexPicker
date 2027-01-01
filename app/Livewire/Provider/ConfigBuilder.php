@@ -33,6 +33,16 @@ class ConfigBuilder extends Component
 
     public bool $built = false;
 
+    /**
+     * The API URL used by the last successful build.
+     *
+     * The persisted config (and therefore the setup command, which
+     * downloads it by config ID) only reflects this URL. Once the
+     * input diverges from it, the built config is stale.
+     */
+    #[Locked]
+    public ?string $builtApiUrl = null;
+
     /** @var list<array{model: string, status: string, latency_ms?: int|null, error?: string|null}> */
     public array $results = [];
 
@@ -51,6 +61,9 @@ class ConfigBuilder extends Component
         $this->configId = $config->id;
         $this->config = $config;
         $this->modelIds = $config->model_ids ?? [];
+        $this->built = false;
+        $this->builtApiUrl = null;
+        $this->reset('results', 'liveCount', 'deadCount');
         Flux::modal('build-codex-config')->show();
     }
 
@@ -58,11 +71,19 @@ class ConfigBuilder extends Component
     {
         // Typing only updates component state in memory. The value is
         // validated and persisted in build() / applyProbeResults().
-        $this->built = false;
+        // A built config stays ready only while the input still matches
+        // the URL it was built with, so editing it away marks the build
+        // stale (and editing back restores it). Until the next build
+        // persists the new URL, the setup command still fetches the
+        // config built from the old URL.
+        $this->built = $this->builtApiUrl !== null
+            && trim($value) === $this->builtApiUrl;
     }
 
     public function build(): void
     {
+        $this->built = false;
+
         $this->apiUrl = $this->validatedApiUrl();
 
         $this->reset('results', 'liveCount', 'deadCount');
@@ -94,6 +115,7 @@ class ConfigBuilder extends Component
             ]);
         }
 
+        $this->builtApiUrl = $this->apiUrl;
         $this->built = true;
     }
 
@@ -101,6 +123,8 @@ class ConfigBuilder extends Component
     #[On('probe-test-results')]
     public function applyProbeResults(array $results = []): void
     {
+        $this->built = false;
+
         // Re-validate on this second request so a tampered apiUrl state
         // cannot be persisted through the probe result callback.
         $this->apiUrl = $this->validatedApiUrl();
@@ -144,16 +168,18 @@ class ConfigBuilder extends Component
             ]);
         }
 
+        $this->builtApiUrl = $this->apiUrl;
         $this->built = true;
     }
 
-    /** @return array{modelCount: int, modelLabels: Collection<int, non-falsy-string>, setupCommands: array{windows: string, linux: string}} */
+    /** @return array{modelCount: int, modelLabels: Collection<int, non-falsy-string>, setupCommands: array{windows: string, linux: string}, apiUrlStale: bool} */
     public function with(): array
     {
         return [
             'modelCount' => count($this->modelIds),
             'modelLabels' => $this->selectedModelLabels(),
             'setupCommands' => $this->setupCommands(),
+            'apiUrlStale' => $this->apiUrlChangedSinceBuild(),
         ];
     }
 
@@ -229,6 +255,12 @@ class ConfigBuilder extends Component
         }
 
         return $url;
+    }
+
+    protected function apiUrlChangedSinceBuild(): bool
+    {
+        return $this->builtApiUrl !== null
+            && trim($this->apiUrl) !== $this->builtApiUrl;
     }
 
     protected function responsesEndpoint(): string

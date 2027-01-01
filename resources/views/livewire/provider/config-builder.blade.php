@@ -59,9 +59,15 @@
                 </flux:field>
             @endif
 
-            @if ($built && ! $probeTest)
+            @if ($built && ! $probeTest && ! $apiUrlStale)
                 <div class="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400">
                     Config ready. {{ $liveCount }} models marked as live.
+                </div>
+            @endif
+
+            @if ($apiUrlStale)
+                <div role="alert" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                    API URL changed since the last build. Rebuild required to apply the new URL — the setup command would still fetch the old config.
                 </div>
             @endif
 
@@ -82,7 +88,7 @@
                 </div>
             @endif
 
-            @if ($built)
+            @if ($built && ! $apiUrlStale)
                 <div x-data="{ tab: 'windows' }">
                     <flux:heading size="sm">Setup command</flux:heading>
 
