@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AiCatalog\CatalogReader;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Client\HttpClientException;
@@ -140,10 +141,7 @@ class UpdateAiCatalogCommand extends Command
             $contents = $response->body();
             $data = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
 
-            $valid = $source === 'openrouter'
-                ? is_array($data['data'] ?? null) && array_is_list($data['data'])
-                : is_array($data) && $data !== [] && ! array_is_list($data)
-                    && collect($data)->every(fn ($provider): bool => is_array($provider['models'] ?? null));
+            $valid = app(CatalogReader::class)->isValid($data, $source);
 
             if ($response->successful() && $valid) {
                 return $contents;

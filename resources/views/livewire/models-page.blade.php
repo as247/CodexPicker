@@ -24,8 +24,6 @@
             :selection-provider="$selectedModels->first()?->provider"
             :sort-field="$sortField"
             :sort-direction="$sortDirection"
-            :format-cost="$this->formatCost(...)"
-            :format-modalities="$this->formatModalities(...)"
         />
     </div>
 

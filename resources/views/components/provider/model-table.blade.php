@@ -3,8 +3,6 @@
     'pageModelIds',
     'sortField',
     'sortDirection',
-    'formatCost',
-    'formatModalities',
     'showProvider' => false,
     'selectionProvider' => null,
 ])
@@ -64,9 +62,9 @@
                     </flux:table.cell>
                 @endif
 
-                <flux:table.cell class="tabular-nums">{{ $formatCost($model->input_price) }}</flux:table.cell>
+                <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->input_price) }}</flux:table.cell>
 
-                <flux:table.cell class="tabular-nums">{{ $formatCost($model->output_price) }}</flux:table.cell>
+                <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->output_price) }}</flux:table.cell>
 
                 <flux:table.cell class="tabular-nums">
                     {{ $model->context_window !== null ? number_format((float) $model->context_window) : '-' }}
@@ -74,7 +72,7 @@
 
                 <flux:table.cell>
                     <span class="text-sm text-zinc-600 dark:text-zinc-300">
-                        {{ $formatModalities($model->input_modalities, $model->output_modalities) }}
+                        {{ \App\Support\ModelFormatter::formatModalities($model->input_modalities, $model->output_modalities) }}
                     </span>
                 </flux:table.cell>
             </flux:table.row>
