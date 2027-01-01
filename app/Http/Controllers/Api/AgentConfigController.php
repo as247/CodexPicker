@@ -57,7 +57,7 @@ class AgentConfigController extends Controller
 
     private function invalidConfigResponse(): JsonResponse
     {
-        $siteUrl = rtrim((string) config('app.url'), '/');
+        $siteUrl = url('/');
 
         return response()->json([
             'error' => 'Invalid config please visit '.$siteUrl.' to generate another config',
