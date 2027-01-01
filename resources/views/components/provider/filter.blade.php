@@ -35,7 +35,7 @@
         x-bind:aria-expanded="open"
         aria-controls="provider-filter-options"
         icon:trailing="chevron-down"
-        class="w-full justify-between!"
+        class="w-full justify-between! font-normal! dark:border-white/10! dark:bg-white/10! dark:text-zinc-300! dark:hover:bg-white/20!"
     >
         <span class="truncate"><span class="sr-only">Filter by provider: </span>{{ $options->get($value, 'All providers') }}</span>
     </flux:button>
