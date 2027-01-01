@@ -295,12 +295,7 @@ new class extends Livewire\Component
             />
 
             @if ($provider === null)
-                <flux:select wire:model.live="providerFilter" aria-label="Filter by provider">
-                    <flux:select.option value="">All providers</flux:select.option>
-                    @foreach ($providerOptions as $slug => $name)
-                        <flux:select.option :value="$slug">{{ $name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <x-provider.filter :options="$providerOptions" :value="$providerFilter" />
             @endif
         </div>
 
