@@ -56,7 +56,7 @@
             size="sm"
         />
 
-        <div x-ref="options" class="max-h-60 overflow-y-auto" role="group" aria-label="Providers">
+        <div x-ref="options" class="max-h-40 overflow-y-auto" role="group" aria-label="Providers">
             @foreach (['' => 'All providers'] + $options->all() as $slug => $name)
                 <button
                     type="button"
