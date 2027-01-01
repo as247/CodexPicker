@@ -22,9 +22,9 @@
                 </p>
 
                 <div class="mx-auto mt-7 flex max-w-xs flex-col justify-center gap-3 sm:mt-8 sm:max-w-none sm:flex-row">
-                    <a href="{{ route('providers') }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200 dark:focus-visible:outline-cyan-300">
-                        <flux:icon name="squares-2x2" variant="micro" class="size-4" />
-                        Explore providers
+                    <a href="{{ route('models') }}" wire:navigate class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:bg-cyan-300 dark:text-slate-950 dark:hover:bg-cyan-200 dark:focus-visible:outline-cyan-300">
+                        <flux:icon name="cube" variant="micro" class="size-4" />
+                        Explore models
                     </a>
                     <a href="#featured-providers" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-cyan-700/35 hover:text-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-cyan-300/60 dark:hover:text-cyan-200 dark:focus-visible:outline-cyan-300">
                         Featured providers <flux:icon name="arrow-down" variant="micro" class="size-4" />

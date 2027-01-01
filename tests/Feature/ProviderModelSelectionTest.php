@@ -24,10 +24,10 @@ class ProviderModelSelectionTest extends TestCase
 
         $href = 'href="https://openrouter.ai/z-ai/glm-5.3:free"';
 
-        Livewire::test('pages::provider', ['slug' => $openRouter->slug])
+        Livewire::test('pages::models', ['slug' => $openRouter->slug])
             ->assertSeeHtml($href.' target="_blank" rel="noopener"');
 
-        Livewire::test('pages::provider', ['slug' => $otherProvider->slug])
+        Livewire::test('pages::models', ['slug' => $otherProvider->slug])
             ->assertSee($model['name'])
             ->assertDontSeeHtml($href);
     }
@@ -39,7 +39,7 @@ class ProviderModelSelectionTest extends TestCase
         $second = $provider->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
         $third = $provider->models()->create(['name' => 'Third Model', 'model_id' => 'third-model']);
 
-        $component = Livewire::test('pages::provider', ['slug' => $provider->slug])
+        $component = Livewire::test('pages::models', ['slug' => $provider->slug])
             ->set('selected', [(string) $first->id, (string) $second->id, (string) $third->id])
             ->call('reorder', 2, 0)
             ->call('createAgentConfig');
@@ -91,7 +91,7 @@ class ProviderModelSelectionTest extends TestCase
             $provider->models()->create(['name' => $name, 'model_id' => $modelId]);
         }
 
-        $component = Livewire::test('pages::provider', ['slug' => $provider->slug]);
+        $component = Livewire::test('pages::models', ['slug' => $provider->slug]);
 
         foreach (['gemini flash', '  GEMINI--Flash  '] as $search) {
             $component->set('search', $search);
@@ -120,7 +120,7 @@ class ProviderModelSelectionTest extends TestCase
         $firstPage = array_slice($modelIds, 0, 15);
         $secondPage = [(string) $modelIds[15]];
 
-        Livewire::test('pages::provider', ['slug' => $provider->slug])
+        Livewire::test('pages::models', ['slug' => $provider->slug])
             ->call('setPage', 2)
             ->set('selected', $secondPage)
             ->call('setPage', 1)
@@ -154,7 +154,7 @@ class ProviderModelSelectionTest extends TestCase
             ->assertSee('First Model')
             ->assertDontSee('Second Model');
 
-        Livewire::test('pages::provider')
+        Livewire::test('pages::models')
             ->call('sortBy', 'provider')
             ->assertSeeInOrder(['Second Model', 'First Model'])
             ->call('sortBy', 'provider')
@@ -183,7 +183,7 @@ class ProviderModelSelectionTest extends TestCase
             ->assertDontSee('All providers')
             ->assertDontSee('Beta Match');
 
-        Livewire::test('pages::provider')
+        Livewire::test('pages::models')
             ->assertSee('All providers')
             ->assertSee('Alpha Model')
             ->assertSee('Beta Match')
@@ -209,7 +209,7 @@ class ProviderModelSelectionTest extends TestCase
         $second = $alpha->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
         $other = $beta->models()->create(['name' => 'Other Model', 'model_id' => 'other-model']);
 
-        $component = Livewire::test('pages::provider')
+        $component = Livewire::test('pages::models')
             ->call('togglePageSelection')
             ->assertSetStrict('selected', [])
             ->set('selected', [(string) $first->id])
