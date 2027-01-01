@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('agent_configs', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
+            $table->ulid('id')->primary();
             $table->string('agent')->default('codex');
             $table->json('model_ids')->nullable();
             $table->json('live_model_ids')->nullable();

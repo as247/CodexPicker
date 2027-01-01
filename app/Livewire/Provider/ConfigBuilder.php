@@ -7,6 +7,7 @@ use App\Models\AiModel;
 use App\Models\AiProvider;
 use Flux\Flux;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -55,16 +56,14 @@ class ConfigBuilder extends Component
 
     public function updatedApiUrl(string $value): void
     {
-        if ($this->config !== null) {
-            $this->config->update(['provider_api' => $value]);
-        }
+        // Typing only updates component state in memory. The value is
+        // validated and persisted in build() / applyProbeResults().
+        $this->built = false;
     }
 
     public function build(): void
     {
-        $this->validate([
-            'apiUrl' => ['required', 'string', 'url', 'regex:/^https?:\/\//i'],
-        ]);
+        $this->apiUrl = $this->validatedApiUrl();
 
         $this->reset('results', 'liveCount', 'deadCount');
         $this->built = false;
@@ -90,6 +89,7 @@ class ConfigBuilder extends Component
 
         if ($this->config !== null) {
             $this->config->update([
+                'provider_api' => $this->apiUrl,
                 'live_model_ids' => $liveModelIds,
             ]);
         }
@@ -101,6 +101,10 @@ class ConfigBuilder extends Component
     #[On('probe-test-results')]
     public function applyProbeResults(array $results = []): void
     {
+        // Re-validate on this second request so a tampered apiUrl state
+        // cannot be persisted through the probe result callback.
+        $this->apiUrl = $this->validatedApiUrl();
+
         $this->results = [];
         $this->liveCount = 0;
         $this->deadCount = 0;
@@ -134,7 +138,10 @@ class ConfigBuilder extends Component
             ->all();
 
         if ($this->config !== null) {
-            $this->config->update(['live_model_ids' => $liveModelIds]);
+            $this->config->update([
+                'provider_api' => $this->apiUrl,
+                'live_model_ids' => $liveModelIds,
+            ]);
         }
 
         $this->built = true;
@@ -177,6 +184,51 @@ class ConfigBuilder extends Component
             ->map(fn (int|string $id): ?string => $models->get((int) $id)?->model_id)
             ->filter()
             ->values();
+    }
+
+    /**
+     * Validate the provider API URL before it is persisted or used.
+     *
+     * Rules beyond a plain URL check:
+     * - HTTPS is required, except for loopback HTTP endpoints (local providers).
+     * - Credentials embedded in the URL (user info) are rejected.
+     * - Fragments are rejected because they are never sent to the server.
+     * - The length is capped so a config row cannot carry an arbitrary payload.
+     */
+    protected function validatedApiUrl(): string
+    {
+        $this->apiUrl = trim($this->apiUrl);
+
+        $this->validate([
+            'apiUrl' => ['required', 'string', 'max:2048', 'url'],
+        ]);
+
+        $url = $this->apiUrl;
+        $parts = parse_url($url);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = trim(strtolower((string) ($parts['host'] ?? '')), '[]');
+
+        $isLoopbackHttp = $scheme === 'http' && in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+
+        if ($scheme !== 'https' && ! $isLoopbackHttp) {
+            throw ValidationException::withMessages([
+                'apiUrl' => 'The API URL must use HTTPS. HTTP is only allowed for loopback endpoints such as localhost.',
+            ]);
+        }
+
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            throw ValidationException::withMessages([
+                'apiUrl' => 'The API URL must not contain credentials.',
+            ]);
+        }
+
+        if (isset($parts['fragment'])) {
+            throw ValidationException::withMessages([
+                'apiUrl' => 'The API URL must not contain a fragment.',
+            ]);
+        }
+
+        return $url;
     }
 
     protected function responsesEndpoint(): string

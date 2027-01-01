@@ -14,7 +14,7 @@
 
     @fonts
 
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css'])
     @fluxAppearance
 </head>
 <body class="min-h-screen bg-slate-50 antialiased dark:bg-[#11151b]">

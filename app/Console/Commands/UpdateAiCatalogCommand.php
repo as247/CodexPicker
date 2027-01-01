@@ -66,11 +66,23 @@ class UpdateAiCatalogCommand extends Command
             $cached = $disk->get("ai/{$source}.json");
             $contents = $this->download($source, $url);
             $complete = $complete && $contents !== null;
-            $datasets[$source] = $contents ?? $cached ?? File::get(resource_path("json/{$source}.json"));
+            $dataset = $contents ?? $cached;
 
-            if ($datasets[$source] !== $cached) {
+            if ($dataset === null) {
+                $this->warn("Skipping {$source}: download failed and no cached catalog exists yet.");
+
+                continue;
+            }
+
+            $datasets[$source] = $dataset;
+
+            if ($dataset !== $cached) {
                 $changed[] = $source;
             }
+        }
+
+        if ($datasets === []) {
+            throw new RuntimeException('No AI catalog could be downloaded or loaded from cache. Check the source endpoints and try again.');
         }
 
         if ($changed === [] && (! $complete || ! $this->option('force'))) {
@@ -139,7 +151,7 @@ class UpdateAiCatalogCommand extends Command
 
             throw new RuntimeException('Unexpected catalog response.');
         } catch (HttpClientException|JsonException|RuntimeException $exception) {
-            $this->warn("Using local data for {$source}.json: ".$exception->getMessage());
+            $this->warn("Download failed for {$source}.json: ".$exception->getMessage());
 
             return null;
         }

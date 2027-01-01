@@ -148,4 +148,37 @@ class AiCatalogImportTest extends TestCase
         $this->assertDatabaseMissing('ai_models', ['model_id' => 'vendor/model:batch']);
         $this->assertDatabaseHas('ai_models', ['model_id' => 'vendor/model:BATCH']);
     }
+    public function test_update_without_any_cached_catalog_imports_the_reachable_source_only(): void
+    {
+        $disk = Storage::fake('local');
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $legacy = AiModel::query()->create(['provider_id' => $provider->id, 'model_id' => 'legacy', 'name' => 'Legacy']);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'models.dev/*' => Http::response('{"test-provider":{"models":{"new":{"name":"New"}}}}'),
+            'openrouter.ai/*' => Http::response('upstream unavailable', 503),
+        ]);
+
+        $this->artisan('ai:update')->assertSuccessful();
+
+        $this->assertModelExists($legacy);
+        $this->assertDatabaseHas('ai_models', ['provider_id' => $provider->id, 'model_id' => 'new']);
+    }
+
+    public function test_update_fails_when_no_source_is_reachable_and_no_cache_exists(): void
+    {
+        Storage::fake('local');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'models.dev/*' => Http::response('upstream unavailable', 503),
+            'openrouter.ai/*' => Http::response('upstream unavailable', 503),
+        ]);
+
+        $this->artisan('ai:update')->assertFailed();
+
+        $this->assertDatabaseCount('ai_providers', 0);
+        $this->assertDatabaseCount('ai_models', 0);
+    }
 }
