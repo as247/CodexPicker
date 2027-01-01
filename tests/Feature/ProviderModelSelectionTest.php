@@ -161,6 +161,46 @@ class ProviderModelSelectionTest extends TestCase
             ->assertSeeInOrder(['First Model', 'Second Model']);
     }
 
+    public function test_models_filter_by_provider_without_changing_the_config_selection(): void
+    {
+        $alpha = AiProvider::query()->create(['slug' => 'alpha', 'name' => 'Alpha']);
+        $beta = AiProvider::query()->create(['slug' => 'beta', 'name' => 'Beta']);
+        $selected = $alpha->models()->create(['name' => 'Alpha Model', 'model_id' => 'alpha-model']);
+        $beta->models()->create(['name' => 'Beta Match', 'model_id' => 'beta-match']);
+
+        foreach (range(1, 15) as $index) {
+            $alpha->models()->create(['name' => "Model $index", 'model_id' => "model-$index"]);
+        }
+
+        $this->get(route('models', ['provider' => 'beta']))
+            ->assertOk()
+            ->assertSee('Beta Match')
+            ->assertDontSee('Alpha Model');
+
+        $this->get(route('provider', ['slug' => 'alpha', 'provider' => 'beta']))
+            ->assertOk()
+            ->assertSee('Alpha Model')
+            ->assertDontSee('All providers')
+            ->assertDontSee('Beta Match');
+
+        Livewire::test('pages::provider')
+            ->assertSee('All providers')
+            ->assertSee('Alpha Model')
+            ->assertSee('Beta Match')
+            ->set('selected', [(string) $selected->id])
+            ->call('setPage', 2)
+            ->set('providerFilter', 'beta')
+            ->assertSet('paginators.page', 1)
+            ->assertSee('Beta Match')
+            ->assertViewHas('models', fn ($models): bool => $models->total() === 1)
+            ->call('togglePageSelection')
+            ->assertSetStrict('selected', [(string) $selected->id])
+            ->set('search', 'alpha')
+            ->assertViewHas('models', fn ($models): bool => $models->total() === 0)
+            ->set('providerFilter', '')
+            ->assertViewHas('models', fn ($models): bool => $models->total() === 1);
+    }
+
     public function test_models_selection_locks_to_one_provider_and_builds_its_config(): void
     {
         $alpha = AiProvider::query()->create(['slug' => 'alpha', 'name' => 'Alpha', 'api' => 'https://alpha.example']);

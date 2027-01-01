@@ -23,6 +23,9 @@ new class extends Livewire\Component
     #[Url]
     public string $search = '';
 
+    #[Url(as: 'provider')]
+    public string $providerFilter = '';
+
     #[Url]
     public string $sortField = 'name';
 
@@ -138,6 +141,11 @@ new class extends Livewire\Component
         $this->resetPage();
     }
 
+    public function updatingProviderFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function formatCost(string|float|null $cost): string
     {
         if ($cost === null || $cost < 0) {
@@ -177,6 +185,8 @@ new class extends Livewire\Component
 
         if ($this->provider !== null) {
             $query->whereBelongsTo($this->provider, 'provider');
+        } elseif ($this->providerFilter !== '') {
+            $query->whereHas('provider', fn (Builder $query) => $query->where('slug', $this->providerFilter));
         }
 
         $sortField = in_array($this->sortField, $this->sortableFields(), true) ? $this->sortField : 'name';
@@ -260,6 +270,9 @@ new class extends Livewire\Component
     {
         return [
             'provider' => $this->provider,
+            'providerOptions' => $this->slug === null
+                ? AiProvider::query()->has('models')->orderBy('name')->orderBy('slug')->pluck('name', 'slug')
+                : [],
             'models' => $this->models,
             'selectedModels' => $this->selectedModels,
             'pageModelIds' => $this->pageModelIds(),
@@ -274,11 +287,22 @@ new class extends Livewire\Component
             <flux:subheading>{{ $models->total() }} models</flux:subheading>
         </div>
 
-        <flux:input
-            wire:model.live.debounce.300ms="search"
-            type="search"
-            placeholder="Search by model name or key..."
-        />
+        <div @class(['grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]' => $provider === null])>
+            <flux:input
+                wire:model.live.debounce.300ms="search"
+                type="search"
+                placeholder="Search by model name or key..."
+            />
+
+            @if ($provider === null)
+                <flux:select wire:model.live="providerFilter" aria-label="Filter by provider">
+                    <flux:select.option value="">All providers</flux:select.option>
+                    @foreach ($providerOptions as $slug => $name)
+                        <flux:select.option :value="$slug">{{ $name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+        </div>
 
         <x-provider.model-table
             :models="$models"
