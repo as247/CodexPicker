@@ -54,8 +54,12 @@
                         id="probe-api-key"
                         type="password"
                         placeholder="sk-..."
+                        autocomplete="off"
                         class="block w-full rounded-md bg-white px-3 py-2 text-sm shadow-sm outline-none ring-1 ring-zinc-950/10 dark:bg-zinc-700/50 dark:ring-white/10 dark:text-white"
                     />
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">
+                        {{ __('Your API key is sent directly from your browser to the provider you selected. It is never sent to or stored by CodexPicker, and probe requests may count against your provider quota or charges.') }}
+                    </p>
                 </flux:field>
             @endif
 
@@ -94,7 +98,7 @@
 
                     <div class="mt-2 flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800" >
                         <button type="button" x-on:click="tab = 'windows'" :class="tab === 'windows' ? 'bg-white shadow dark:bg-zinc-700' : 'hover:bg-zinc-200 dark:hover:bg-zinc-700'" class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Windows</button>
-                        <button type="button" x-on:click="tab = 'linux'" :class="tab === 'linux' ? 'bg-white shadow dark:bg-zinc-700' : 'hover:bg-zinc-200 dark:hover:bg-zinc-700'" class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Linux</button>
+                        <button type="button" x-on:click="tab = 'linux'" :class="tab === 'linux' ? 'bg-white shadow dark:bg-zinc-700' : 'hover:bg-zinc-200 dark:hover:bg-zinc-700'" class="flex-1 rounded-md px-3 py-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Linux/macOS</button>
                     </div>
 
                     <div class="mt-3 rounded-lg border border-zinc-200 bg-zinc-950 p-3 font-mono text-sm text-zinc-100 dark:border-zinc-700">

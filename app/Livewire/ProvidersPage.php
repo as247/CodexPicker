@@ -41,6 +41,12 @@ class ProvidersPage extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset('search');
+        $this->resetPage();
+    }
+
     /** @return array{providers: LengthAwarePaginator<int, AiProvider>} */
     public function with(): array
     {

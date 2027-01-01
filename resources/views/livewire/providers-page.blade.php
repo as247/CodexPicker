@@ -7,11 +7,26 @@
             placeholder="Search by provider name..."
         />
 
+        @if ($providers->total() === 0)
+            <div role="status" class="space-y-3 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-white/15 dark:bg-[#171c23]">
+                <flux:heading size="md">{{ __('No providers found') }}</flux:heading>
+                <flux:subheading>
+                    @if ($search !== '')
+                        {{ __('No providers match ":search". Try a different search term.', ['search' => $search]) }}
+                    @else
+                        {{ __('No providers are available yet.') }}
+                    @endif
+                </flux:subheading>
+                @if ($search !== '')
+                    <flux:button wire:click="clearFilters" size="sm">{{ __('Clear search') }}</flux:button>
+                @endif
+            </div>
+        @else
         <flux:table :paginate="$providers">
             <flux:table.columns>
                 <flux:table.column sortable :sorted="$sortField === 'name'" :direction="$sortDirection" wire:click="sortBy('name')">Provider</flux:table.column>
                 <flux:table.column sortable :sorted="$sortField === 'models_count'" :direction="$sortDirection" wire:click="sortBy('models_count')">Models</flux:table.column>
-                <flux:table.column>Api</flux:table.column>
+                <flux:table.column>API</flux:table.column>
                 <flux:table.column>Docs</flux:table.column>
             </flux:table.columns>
 
@@ -36,4 +51,5 @@
                 @endforeach
             </flux:table.rows>
         </flux:table>
+        @endif
     </div>

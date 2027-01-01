@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 class ModelCatalogQuery
 {
     /** @var list<string> */
-    private const SORTABLE_FIELDS = ['name', 'input_price', 'output_price', 'context_window'];
+    private const SORTABLE_FIELDS = ['name', 'input_price', 'output_price', 'cache_read_price', 'cache_write_price', 'context_window', 'max_output_tokens', 'release_date'];
 
     public function __construct(
         private string $search = '',

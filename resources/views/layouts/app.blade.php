@@ -94,8 +94,8 @@
         </p>
 
         <flux:navbar>
-            <flux:navbar.item href="#">{{ __('Terms') }}</flux:navbar.item>
-            <flux:navbar.item href="#">{{ __('Privacy') }}</flux:navbar.item>
+            <flux:navbar.item :href="route('terms')" :current="request()->routeIs('terms')">{{ __('Terms') }}</flux:navbar.item>
+            <flux:navbar.item :href="route('privacy')" :current="request()->routeIs('privacy')">{{ __('Privacy') }}</flux:navbar.item>
         </flux:navbar>
     </div>
 </flux:footer>

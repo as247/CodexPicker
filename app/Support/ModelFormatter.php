@@ -26,4 +26,32 @@ class ModelFormatter
 
         return implode(', ', $input).' -> '.implode(', ', $output);
     }
+
+    /** @return list<string> */
+    public static function capabilities(bool $reasoning, bool $tools, bool $structuredOutput, bool $temperature, bool $openWeights): array
+    {
+        $capabilities = [];
+
+        if ($reasoning) {
+            $capabilities[] = 'Reasoning';
+        }
+
+        if ($tools) {
+            $capabilities[] = 'Tools';
+        }
+
+        if ($structuredOutput) {
+            $capabilities[] = 'Structured output';
+        }
+
+        if ($temperature) {
+            $capabilities[] = 'Temperature';
+        }
+
+        if ($openWeights) {
+            $capabilities[] = 'Open weights';
+        }
+
+        return $capabilities;
+    }
 }

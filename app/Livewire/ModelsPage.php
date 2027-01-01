@@ -127,6 +127,12 @@ class ModelsPage extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'providerFilter');
+        $this->resetPage();
+    }
+
     #[Computed]
     public function provider(): ?AiProvider
     {

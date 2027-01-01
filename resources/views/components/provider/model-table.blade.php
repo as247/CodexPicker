@@ -28,7 +28,12 @@
         <flux:table.column sortable :sorted="$sortField === 'input_price'" :direction="$sortDirection" wire:click="sortBy('input_price')">Input price</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'output_price'" :direction="$sortDirection" wire:click="sortBy('output_price')">Output price</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'context_window'" :direction="$sortDirection" wire:click="sortBy('context_window')">Context</flux:table.column>
+        <flux:table.column sortable :sorted="$sortField === 'cache_read_price'" :direction="$sortDirection" wire:click="sortBy('cache_read_price')">Cache read</flux:table.column>
+        <flux:table.column sortable :sorted="$sortField === 'cache_write_price'" :direction="$sortDirection" wire:click="sortBy('cache_write_price')">Cache write</flux:table.column>
+        <flux:table.column sortable :sorted="$sortField === 'max_output_tokens'" :direction="$sortDirection" wire:click="sortBy('max_output_tokens')">Max output</flux:table.column>
         <flux:table.column>Modalities</flux:table.column>
+        <flux:table.column>Capabilities</flux:table.column>
+        <flux:table.column sortable :sorted="$sortField === 'release_date'" :direction="$sortDirection" wire:click="sortBy('release_date')">Released</flux:table.column>
     </flux:table.columns>
 
     <flux:table.rows>
@@ -52,6 +57,9 @@
                         <div class="font-medium">{{ $model->name }}</div>
                     @endif
                     <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $model->model_id }}</div>
+                    @if ($model->family)
+                        <div class="text-xs text-zinc-500 dark:text-zinc-400">{{ $model->family }}</div>
+                    @endif
                 </flux:table.cell>
 
                 @if ($showProvider)
@@ -70,10 +78,31 @@
                     {{ $model->context_window !== null ? number_format((float) $model->context_window) : '-' }}
                 </flux:table.cell>
 
+                <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->cache_read_price) }}</flux:table.cell>
+
+                <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->cache_write_price) }}</flux:table.cell>
+
+                <flux:table.cell class="tabular-nums">
+                    {{ $model->max_output_tokens !== null ? number_format((float) $model->max_output_tokens) : '-' }}
+                </flux:table.cell>
+
                 <flux:table.cell>
                     <span class="text-sm text-zinc-600 dark:text-zinc-300">
                         {{ \App\Support\ModelFormatter::formatModalities($model->input_modalities, $model->output_modalities) }}
                     </span>
+                </flux:table.cell>
+
+                <flux:table.cell>
+                    @php $capabilities = \App\Support\ModelFormatter::capabilities($model->supports_reasoning, $model->supports_tools, $model->supports_structured_output, $model->supports_temperature, $model->open_weights); @endphp
+                    @forelse ($capabilities as $capability)
+                        <flux:badge size="sm" color="zinc">{{ $capability }}</flux:badge>
+                    @empty
+                        <span class="text-sm text-zinc-500 dark:text-zinc-400">—</span>
+                    @endforelse
+                </flux:table.cell>
+
+                <flux:table.cell class="tabular-nums">
+                    {{ $model->release_date?->format('Y-m-d') ?? '-' }}
                 </flux:table.cell>
             </flux:table.row>
         @endforeach
