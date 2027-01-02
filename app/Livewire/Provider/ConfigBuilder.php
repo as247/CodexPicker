@@ -188,13 +188,11 @@ class ConfigBuilder extends Component
     {
         $configId = $this->configId ?? '{config_id}';
 
+        // The config ID is baked into the script served from these URLs, so
+        // neither command needs to pass it as an argument any more.
         return [
-            'windows' => sprintf('& ([scriptblock]::Create((irm "%s"))) %s', url('setup.ps1'), $configId),
-            'linux' => sprintf(
-                'curl -fsSL %s | bash -s -- %s',
-                url('setup.sh'),
-                escapeshellarg($configId)
-            ),
+            'windows' => sprintf('irm "%s" | iex', url($configId.'.ps1')),
+            'linux' => sprintf('curl -fsSL %s | bash', url($configId.'.sh')),
         ];
     }
 

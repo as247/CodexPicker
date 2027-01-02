@@ -48,14 +48,15 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->assertSet('built', true)
             ->assertSet('builtApiUrl', 'https://api.example.com/v1')
             ->assertSee('Config ready.')
-            ->assertSee('setup.ps1')
+            ->assertSee($this->config->id.'.ps1')
+            ->assertSee($this->config->id.'.sh')
             ->set('apiUrl', 'https://other.example.com/v1')
             ->assertSet('built', false)
             ->assertSet('builtApiUrl', 'https://api.example.com/v1')
             ->assertSee('API URL changed since the last build.')
             ->assertSee('Rebuild required')
             ->assertDontSee('Config ready.')
-            ->assertDontSee('setup.ps1')
+            ->assertDontSee($this->config->id.'.ps1')
             ->assertDontSee('Setup command');
 
         $this->assertSame('https://api.example.com/v1', $this->config->fresh()->provider_api);
@@ -72,7 +73,8 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->set('apiUrl', '  https://api.example.com/v1  ')
             ->assertSet('built', true)
             ->assertSee('Config ready.')
-            ->assertSee('setup.ps1')
+            ->assertSee($this->config->id.'.ps1')
+            ->assertSee($this->config->id.'.sh')
             ->assertDontSee('API URL changed since the last build.');
     }
 
@@ -91,11 +93,12 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->set('apiUrl', 'https://api.example.com/v1')
             ->call('applyProbeResults', [['model' => 'some-model', 'ok' => true, 'latencyMs' => 12]])
             ->assertSet('built', true)
-            ->assertSee('setup.ps1')
+            ->assertSee($this->config->id.'.ps1')
+            ->assertSee($this->config->id.'.sh')
             ->set('apiUrl', 'https://other.example.com/v1')
             ->assertSet('built', false)
             ->assertSee('Rebuild required')
-            ->assertDontSee('setup.ps1');
+            ->assertDontSee($this->config->id.'.ps1');
 
         $this->assertSame('https://api.example.com/v1', $this->config->fresh()->provider_api);
     }
