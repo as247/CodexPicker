@@ -58,13 +58,23 @@ class AiModel extends Model
 
     public static function validContextWindow(mixed $value): ?int
     {
+        return self::validLimit($value);
+    }
+
+    public static function validMaxOutputTokens(mixed $value): ?int
+    {
+        return self::validLimit($value);
+    }
+
+    private static function validLimit(mixed $value): ?int
+    {
         if (! is_numeric($value)) {
             return null;
         }
 
-        $context = (int) $value;
+        $limit = (int) $value;
 
-        return $context > 0 && $context < 99_999_999 ? $context : null;
+        return $limit > 0 && $limit < 99_999_999 ? $limit : null;
     }
 
     public static function isExcludedOpenRouterId(string $modelId): bool

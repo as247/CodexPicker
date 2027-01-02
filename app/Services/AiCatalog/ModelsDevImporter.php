@@ -114,7 +114,7 @@ class ModelsDevImporter
             'input_modalities' => isset($model['modalities']['input']) ? json_encode($model['modalities']['input']) : null,
             'output_modalities' => isset($model['modalities']['output']) ? json_encode($model['modalities']['output']) : null,
             'context_window' => AiModel::validContextWindow($limit['context'] ?? null),
-            'max_output_tokens' => $limit['output'] ?? null,
+            'max_output_tokens' => AiModel::validMaxOutputTokens($limit['output'] ?? null),
             'supports_reasoning' => (bool) ($model['reasoning'] ?? false),
             'supports_tools' => (bool) ($model['tool_call'] ?? false),
             'supports_structured_output' => (bool) ($model['structured_output'] ?? false),

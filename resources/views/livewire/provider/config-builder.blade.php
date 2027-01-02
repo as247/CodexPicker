@@ -46,8 +46,6 @@
                 description="Check to verify each selected model is live before building the config."
             />
 
-            <flux:error name="probeTest" />
-
             @if ($probeTest)
                 <flux:field>
                     <flux:label>API key</flux:label>

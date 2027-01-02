@@ -14,7 +14,10 @@ class ModelCatalogQuery
     private const SORTABLE_FIELDS = ['name', 'input_price', 'output_price', 'cache_read_price', 'cache_write_price', 'context_window', 'max_output_tokens', 'release_date'];
 
     /** @var list<string> */
-    private const NULLABLE_SORT_FIELDS = ['input_price', 'output_price', 'cache_read_price', 'cache_write_price', 'context_window', 'max_output_tokens', 'release_date'];
+    private const PRICE_SORT_FIELDS = ['input_price', 'output_price', 'cache_read_price', 'cache_write_price'];
+
+    /** @var list<string> */
+    private const LIMIT_SORT_FIELDS = ['context_window', 'max_output_tokens'];
 
     public function __construct(
         private string $search = '',
@@ -91,12 +94,21 @@ class ModelCatalogQuery
             );
         }
 
-        if (in_array($sortField, self::NULLABLE_SORT_FIELDS, true)) {
+        if (in_array($sortField, self::PRICE_SORT_FIELDS, true)) {
+            $query->orderByRaw("CASE WHEN {$sortField} IS NULL OR CAST({$sortField} AS DECIMAL(20, 8)) < 0 THEN 1 ELSE 0 END");
+        } elseif (in_array($sortField, self::LIMIT_SORT_FIELDS, true)) {
+            $query->orderByRaw("CASE WHEN {$sortField} IS NULL OR {$sortField} <= 0 OR {$sortField} >= 99999999 THEN 1 ELSE 0 END");
+        } elseif ($sortField === 'release_date') {
             $query->orderByRaw("CASE WHEN {$sortField} IS NULL THEN 1 ELSE 0 END");
         }
 
+        if (in_array($sortField, [...self::PRICE_SORT_FIELDS, ...self::LIMIT_SORT_FIELDS], true)) {
+            $query->orderByRaw("COALESCE(CAST({$sortField} AS DECIMAL(20, 8)), 0) {$direction}");
+        } else {
+            $query->orderBy($sortField, $direction);
+        }
+
         return $query
-            ->orderBy($sortField, $direction)
             ->orderBy('id')
             ->paginate($perPage);
     }

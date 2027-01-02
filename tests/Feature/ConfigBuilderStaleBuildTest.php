@@ -124,6 +124,24 @@ class ConfigBuilderStaleBuildTest extends TestCase
         $this->assertEmpty($this->config->fresh()->live_model_ids);
     }
 
+    public function test_toggling_probe_test_after_a_build_hides_the_setup_command_until_rebuilt(): void
+    {
+        $this->makeConfigBuilder()
+            ->set('apiUrl', 'https://api.example.com/v1')
+            ->call('build')
+            ->assertSet('built', true)
+            ->assertSee('Setup command')
+            ->set('probeTest', true)
+            ->assertSet('built', false)
+            ->assertDontSee('Setup command')
+            ->set('probeTest', false)
+            ->assertSet('built', false)
+            ->assertDontSee('Setup command')
+            ->call('build')
+            ->assertSet('built', true)
+            ->assertSee('Setup command');
+    }
+
     public function test_probe_console_shows_selected_count_before_probing_and_live_dead_counts_after(): void
     {
         $this->config->update(['model_ids' => [1, 2]]);

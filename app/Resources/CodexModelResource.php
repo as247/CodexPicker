@@ -34,12 +34,14 @@ class CodexModelResource extends JsonResource
     {
         $defaults = $this->templateDefaults();
 
+        $contextWindow = AiModel::validContextWindow($this->resource->context_window);
+
         $mapped = [
             'slug' => $this->resource->model_id,
             'display_name' => $this->resource->name,
             'description' => $this->resource->description ?? $this->resource->name,
-            'context_window' => intval(0.8 * $this->resource->context_window),
-            'max_context_window' => $this->resource->context_window,
+            'context_window' => intval(0.8 * $contextWindow),
+            'max_context_window' => $contextWindow,
             'input_modalities' => $this->inputModalities(),
             'default_reasoning_level' => $this->defaultReasoningLevel(),
             'supported_reasoning_levels' => $this->supportedReasoningLevels(),

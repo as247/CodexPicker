@@ -84,21 +84,40 @@ class ProviderModelSelectionTest extends TestCase
         $provider->models()->create(['name' => 'Expensive', 'model_id' => 'expensive', 'input_price' => '5']);
         $provider->models()->create(['name' => 'Priceless', 'model_id' => 'priceless']);
         $provider->models()->create(['name' => 'Cheap', 'model_id' => 'cheap', 'input_price' => '1']);
+        $provider->models()->create(['name' => 'Negative', 'model_id' => 'negative', 'input_price' => '-2']);
 
         $component = Livewire::test(ModelsPage::class, ['slug' => $provider->slug])
             ->call('sortBy', 'input_price');
 
         $this->assertSame(
-            ['cheap', 'expensive', 'priceless'],
+            ['cheap', 'expensive', 'negative', 'priceless'],
             $component->viewData('models')->pluck('model_id')->all(),
         );
 
         $component->call('sortBy', 'input_price');
 
         $this->assertSame(
-            ['expensive', 'cheap', 'priceless'],
+            ['expensive', 'cheap', 'priceless', 'negative'],
             $component->viewData('models')->pluck('model_id')->all(),
         );
+    }
+
+    public function test_context_sort_keeps_zero_and_huge_contexts_last(): void
+    {
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $provider->models()->create(['name' => 'Large', 'model_id' => 'large', 'context_window' => 200000]);
+        $provider->models()->create(['name' => 'Zero', 'model_id' => 'zero-context', 'context_window' => 0]);
+        $provider->models()->create(['name' => 'Small', 'model_id' => 'small', 'context_window' => 128000]);
+        $provider->models()->create(['name' => 'Huge', 'model_id' => 'huge-context', 'context_window' => 99_999_999]);
+        $provider->models()->create(['name' => 'Missing', 'model_id' => 'missing-context']);
+
+        $component = Livewire::test(ModelsPage::class, ['slug' => $provider->slug])
+            ->call('sortBy', 'context_window');
+
+        $modelIds = $component->viewData('models')->pluck('model_id')->all();
+
+        $this->assertSame(['small', 'large'], array_slice($modelIds, 0, 2));
+        $this->assertEqualsCanonicalizing(['zero-context', 'huge-context', 'missing-context'], array_slice($modelIds, 2));
     }
 
     public function test_selected_models_panel_marks_the_first_model_as_default_after_reordering(): void

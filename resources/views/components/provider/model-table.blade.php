@@ -75,7 +75,7 @@
                 <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->output_price) }}</flux:table.cell>
 
                 <flux:table.cell class="tabular-nums">
-                    {{ $model->context_window !== null ? number_format((float) $model->context_window) : '-' }}
+                    {{ $model->context_window ? number_format((float) $model->context_window) : '-' }}
                 </flux:table.cell>
 
                 <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->cache_read_price) }}</flux:table.cell>
@@ -83,7 +83,7 @@
                 <flux:table.cell class="tabular-nums">{{ \App\Support\ModelFormatter::formatCost($model->cache_write_price) }}</flux:table.cell>
 
                 <flux:table.cell class="tabular-nums">
-                    {{ $model->max_output_tokens !== null ? number_format((float) $model->max_output_tokens) : '-' }}
+                    {{ $model->max_output_tokens ? number_format((float) $model->max_output_tokens) : '-' }}
                 </flux:table.cell>
 
                 <flux:table.cell>

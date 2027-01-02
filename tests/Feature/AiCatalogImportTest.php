@@ -153,9 +153,9 @@ class AiCatalogImportTest extends TestCase
         $disk = Storage::fake('local');
         $disk->put('ai/models-dev.json', json_encode([
             'test-provider' => ['models' => [
-                'zero-context' => ['name' => 'Zero', 'limit' => ['context' => 0]],
-                'huge-context' => ['name' => 'Huge', 'limit' => ['context' => 99_999_999]],
-                'valid-context' => ['name' => 'Valid', 'limit' => ['context' => 128000]],
+                'zero-context' => ['name' => 'Zero', 'limit' => ['context' => 0, 'output' => 0]],
+                'huge-context' => ['name' => 'Huge', 'limit' => ['context' => 99_999_999, 'output' => 99_999_999]],
+                'valid-context' => ['name' => 'Valid', 'limit' => ['context' => 128000, 'output' => 1024]],
             ]],
         ], JSON_THROW_ON_ERROR));
 
@@ -164,6 +164,9 @@ class AiCatalogImportTest extends TestCase
         $this->assertNull(AiModel::query()->where('model_id', 'zero-context')->value('context_window'));
         $this->assertNull(AiModel::query()->where('model_id', 'huge-context')->value('context_window'));
         $this->assertSame(128000, (int) AiModel::query()->where('model_id', 'valid-context')->value('context_window'));
+        $this->assertNull(AiModel::query()->where('model_id', 'zero-context')->value('max_output_tokens'));
+        $this->assertNull(AiModel::query()->where('model_id', 'huge-context')->value('max_output_tokens'));
+        $this->assertSame(1024, (int) AiModel::query()->where('model_id', 'valid-context')->value('max_output_tokens'));
 
         $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
         $existing = AiModel::query()->create([

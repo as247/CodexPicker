@@ -82,6 +82,14 @@ class ConfigBuilder extends Component
             && trim($value) === $this->builtApiUrl;
     }
 
+    public function updatedProbeTest(): void
+    {
+        // Toggling probe test changes what a build would export, so a
+        // previously built setup command no longer matches the current
+        // settings and must not be shown until the next build.
+        $this->built = false;
+    }
+
     public function build(): void
     {
         $this->built = false;
