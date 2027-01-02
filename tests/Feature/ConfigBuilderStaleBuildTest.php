@@ -123,4 +123,62 @@ class ConfigBuilderStaleBuildTest extends TestCase
         $this->assertSame('https://original.example/v1', $this->config->fresh()->provider_api);
         $this->assertEmpty($this->config->fresh()->live_model_ids);
     }
+
+    public function test_probe_console_shows_selected_count_before_probing_and_live_dead_counts_after(): void
+    {
+        $this->config->update(['model_ids' => [1, 2]]);
+
+        $this->makeConfigBuilder()
+            ->set('apiUrl', 'https://api.example.com/v1')
+            ->set('probeTest', true)
+            ->assertSee('2 selected')
+            ->assertSee('Not tested yet - all selected models will be exported')
+            ->assertDontSee('0 live')
+            ->assertDontSee('0 dead')
+            ->call('applyProbeResults', [
+                ['model' => 'some-model', 'ok' => true, 'latencyMs' => 12],
+                ['model' => 'other-model', 'ok' => false, 'latencyMs' => 12, 'error' => 'HTTP 404'],
+            ])
+            ->assertSee('1 live')
+            ->assertSee('1 dead')
+            ->assertDontSee('2 selected');
+    }
+
+    public function test_probe_unknown_results_are_not_dead_and_do_not_build_without_a_live_model(): void
+    {
+        $this->makeConfigBuilder()
+            ->set('apiUrl', 'https://api.example.com/v1')
+            ->set('probeTest', true)
+            ->call('applyProbeResults', [
+                ['model' => 'some-model', 'ok' => false, 'outcome' => 'unknown', 'latencyMs' => 10000, 'error' => 'Timeout after 10s'],
+            ])
+            ->assertHasErrors('probeTest')
+            ->assertSet('built', false)
+            ->assertSet('liveCount', 0)
+            ->assertSet('deadCount', 0)
+            ->assertSet('unknownCount', 1)
+            ->assertSee('1 unknown')
+            ->assertSee('UNKNOWN')
+            ->assertDontSee('1 dead')
+            ->assertDontSee('Setup command');
+    }
+
+    public function test_probe_build_succeeds_with_live_results_alongside_unknown_and_dead_results(): void
+    {
+        $this->makeConfigBuilder()
+            ->set('apiUrl', 'https://api.example.com/v1')
+            ->set('probeTest', true)
+            ->call('applyProbeResults', [
+                ['model' => 'some-model', 'ok' => true, 'outcome' => 'live', 'latencyMs' => 12],
+                ['model' => 'other-model', 'ok' => false, 'outcome' => 'unknown', 'error' => 'Failed to fetch'],
+                ['model' => 'dead-model', 'ok' => false, 'outcome' => 'dead', 'error' => 'HTTP 404: Not Found'],
+            ])
+            ->assertHasNoErrors()
+            ->assertSet('built', true)
+            ->assertSet('liveCount', 1)
+            ->assertSet('deadCount', 1)
+            ->assertSet('unknownCount', 1)
+            ->assertSee('1 unknown')
+            ->assertSee('Setup command');
+    }
 }

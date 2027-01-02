@@ -50,6 +50,8 @@ class ConfigBuilder extends Component
 
     public int $deadCount = 0;
 
+    public int $unknownCount = 0;
+
     public ?AgentConfig $config = null;
 
     #[On('load-codex-config')]
@@ -63,7 +65,7 @@ class ConfigBuilder extends Component
         $this->modelIds = $config->model_ids ?? [];
         $this->built = false;
         $this->builtApiUrl = null;
-        $this->reset('results', 'liveCount', 'deadCount');
+        $this->reset('results', 'liveCount', 'deadCount', 'unknownCount');
         Flux::modal('build-codex-config')->show();
     }
 
@@ -86,7 +88,7 @@ class ConfigBuilder extends Component
 
         $this->apiUrl = $this->validatedApiUrl();
 
-        $this->reset('results', 'liveCount', 'deadCount');
+        $this->reset('results', 'liveCount', 'deadCount', 'unknownCount');
         $this->built = false;
 
         if ($this->probeTest) {
@@ -119,7 +121,7 @@ class ConfigBuilder extends Component
         $this->built = true;
     }
 
-    /** @param list<array{model?: mixed, ok?: mixed, latencyMs?: mixed, error?: mixed}> $results */
+    /** @param list<array{model?: mixed, ok?: mixed, outcome?: mixed, latencyMs?: mixed, error?: mixed}> $results */
     #[On('probe-test-results')]
     public function applyProbeResults(array $results = []): void
     {
@@ -132,22 +134,28 @@ class ConfigBuilder extends Component
         $this->results = [];
         $this->liveCount = 0;
         $this->deadCount = 0;
+        $this->unknownCount = 0;
 
         foreach ($results as $result) {
             $ok = ($result['ok'] ?? false) === true;
+            $outcome = $result['outcome'] ?? ($ok ? 'live' : 'dead');
+
+            if (! in_array($outcome, ['live', 'dead', 'unknown'], true)) {
+                $outcome = $ok ? 'live' : 'dead';
+            }
 
             $this->results[] = [
                 'model' => (string) ($result['model'] ?? ''),
-                'status' => $ok ? 'live' : 'dead',
+                'status' => $outcome,
                 'latency_ms' => isset($result['latencyMs']) ? (int) $result['latencyMs'] : null,
-                'error' => $ok ? null : (isset($result['error']) ? (string) $result['error'] : null),
+                'error' => $outcome === 'live' ? null : (isset($result['error']) ? (string) $result['error'] : null),
             ];
 
-            if ($ok) {
-                $this->liveCount++;
-            } else {
-                $this->deadCount++;
-            }
+            match ($outcome) {
+                'live' => $this->liveCount++,
+                'dead' => $this->deadCount++,
+                default => $this->unknownCount++,
+            };
         }
 
         if ($this->liveCount === 0) {

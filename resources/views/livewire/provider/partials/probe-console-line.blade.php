@@ -1,8 +1,10 @@
 <span class="block truncate">
     @if ($status === 'live')
         <span class="text-green-500">OK</span>
-    @else
+    @elseif ($status === 'dead')
         <span class="text-red-500">DEAD</span>
+    @else
+        <span class="text-amber-500">UNKNOWN</span>
     @endif
     <span class="text-zinc-400">&middot; {{ $model }}</span>
     @if (! empty($latencyMs))

@@ -56,6 +56,17 @@ class AiModel extends Model
 
     protected $guarded = [];
 
+    public static function validContextWindow(mixed $value): ?int
+    {
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        $context = (int) $value;
+
+        return $context > 0 && $context < 99_999_999 ? $context : null;
+    }
+
     public static function isExcludedOpenRouterId(string $modelId): bool
     {
         return str_starts_with($modelId, '~') || str_ends_with($modelId, ':batch');

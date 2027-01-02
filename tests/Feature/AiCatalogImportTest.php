@@ -148,6 +148,39 @@ class AiCatalogImportTest extends TestCase
         $this->assertDatabaseMissing('ai_models', ['model_id' => 'vendor/model:batch']);
         $this->assertDatabaseHas('ai_models', ['model_id' => 'vendor/model:BATCH']);
     }
+    public function test_import_nulls_implausible_context_windows(): void
+    {
+        $disk = Storage::fake('local');
+        $disk->put('ai/models-dev.json', json_encode([
+            'test-provider' => ['models' => [
+                'zero-context' => ['name' => 'Zero', 'limit' => ['context' => 0]],
+                'huge-context' => ['name' => 'Huge', 'limit' => ['context' => 99_999_999]],
+                'valid-context' => ['name' => 'Valid', 'limit' => ['context' => 128000]],
+            ]],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->artisan('ai:import', ['--source' => 'models-dev'])->assertSuccessful();
+
+        $this->assertNull(AiModel::query()->where('model_id', 'zero-context')->value('context_window'));
+        $this->assertNull(AiModel::query()->where('model_id', 'huge-context')->value('context_window'));
+        $this->assertSame(128000, (int) AiModel::query()->where('model_id', 'valid-context')->value('context_window'));
+
+        $provider = AiProvider::query()->create(['slug' => 'openrouter', 'name' => 'OpenRouter']);
+        $existing = AiModel::query()->create([
+            'provider_id' => $provider->id,
+            'model_id' => 'vendor/model',
+            'name' => 'Existing',
+            'context_window' => 99_999_999,
+        ]);
+        $disk->put('ai/openrouter.json', json_encode([
+            'data' => [['id' => 'vendor/model', 'context_length' => 0]],
+        ], JSON_THROW_ON_ERROR));
+
+        $this->artisan('ai:import', ['--source' => 'openrouter'])->assertSuccessful();
+
+        $this->assertNull($existing->fresh()->context_window);
+    }
+
     public function test_update_without_any_cached_catalog_imports_the_reachable_source_only(): void
     {
         $disk = Storage::fake('local');

@@ -14,7 +14,7 @@
 
                 <flux:field>
                     <flux:label>API URL</flux:label>
-                    <flux:input wire:model.live.debounce.500ms="apiUrl" placeholder="https://api.example.com/v1" />
+                    <flux:input wire:model.live="apiUrl" placeholder="https://api.example.com/v1" />
                     <flux:error name="apiUrl" />
                 </flux:field>
             </div>
@@ -75,10 +75,17 @@
                 <div class="rounded-lg border border-zinc-200 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 dark:border-zinc-700">
                     <div class="mb-2 flex items-center justify-between text-zinc-400">
                         <span>Probe console</span>
-                        <span class="space-x-2">
-                            <span class="text-green-500">{{ $liveCount }} live</span>
-                            <span class="text-red-500">{{ $deadCount }} dead</span>
-                        </span>
+                        @if ($results === [])
+                            <span>{{ $modelCount }} selected - Not tested yet - all selected models will be exported</span>
+                        @else
+                            <span class="space-x-2">
+                                <span class="text-green-500">{{ $liveCount }} live</span>
+                                <span class="text-red-500">{{ $deadCount }} dead</span>
+                                @if ($unknownCount > 0)
+                                    <span class="text-amber-500">{{ $unknownCount }} unknown</span>
+                                @endif
+                            </span>
+                        @endif
                     </div>
                     <div class="max-h-40 overflow-y-auto space-y-0.5">
                         @foreach ($results as $result)
@@ -90,6 +97,12 @@
 
             @if ($built && ! $apiUrlStale)
                 <div x-data="{ tab: 'windows' }">
+                    @if (! $probeTest)
+                        <p class="mb-2 text-sm text-zinc-500 dark:text-zinc-400">
+                            Not tested yet - all selected models will be exported.
+                        </p>
+                    @endif
+
                     <flux:heading size="sm">Setup command</flux:heading>
 
                     <div class="mt-2 flex gap-1 rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800" >
@@ -230,6 +243,7 @@
                     return {
                         model,
                         ok: true,
+                        outcome: 'live',
                         latencyMs,
                         error: incompleteReason
                             ? `HTTP ${response.status}; incomplete: ${incompleteReason}`
@@ -247,6 +261,7 @@
                 return {
                     model,
                     ok: false,
+                    outcome: 'dead',
                     latencyMs,
                     error: `HTTP ${response.status}: ${String(message).slice(0, 200)}`,
                 };
@@ -263,6 +278,7 @@
                 return {
                     model,
                     ok: false,
+                    outcome: 'unknown',
                     latencyMs,
                     error: message.slice(0, 200),
                 };

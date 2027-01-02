@@ -78,6 +78,42 @@ class ProviderModelSelectionTest extends TestCase
         $this->assertSame(['third-model', 'second-model', 'first-model'], array_column($response->json('models'), 'slug'));
     }
 
+    public function test_price_sort_keeps_models_without_a_price_last_in_both_directions(): void
+    {
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $provider->models()->create(['name' => 'Expensive', 'model_id' => 'expensive', 'input_price' => '5']);
+        $provider->models()->create(['name' => 'Priceless', 'model_id' => 'priceless']);
+        $provider->models()->create(['name' => 'Cheap', 'model_id' => 'cheap', 'input_price' => '1']);
+
+        $component = Livewire::test(ModelsPage::class, ['slug' => $provider->slug])
+            ->call('sortBy', 'input_price');
+
+        $this->assertSame(
+            ['cheap', 'expensive', 'priceless'],
+            $component->viewData('models')->pluck('model_id')->all(),
+        );
+
+        $component->call('sortBy', 'input_price');
+
+        $this->assertSame(
+            ['expensive', 'cheap', 'priceless'],
+            $component->viewData('models')->pluck('model_id')->all(),
+        );
+    }
+
+    public function test_selected_models_panel_marks_the_first_model_as_default_after_reordering(): void
+    {
+        $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);
+        $first = $provider->models()->create(['name' => 'First Model', 'model_id' => 'first-model']);
+        $second = $provider->models()->create(['name' => 'Second Model', 'model_id' => 'second-model']);
+
+        Livewire::test(ModelsPage::class, ['slug' => $provider->slug])
+            ->set('selected', [(string) $first->id, (string) $second->id])
+            ->assertSee('Default')
+            ->call('reorder', 1, 0)
+            ->assertSee('Default');
+    }
+
     public function test_model_search_matches_all_words_and_ranks_exact_names_or_ids_first(): void
     {
         $provider = AiProvider::query()->create(['slug' => 'test-provider', 'name' => 'Test Provider']);

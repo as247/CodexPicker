@@ -96,7 +96,7 @@ class OpenRouterImporter
             'family' => null,
             'input_modalities' => $inputModalities,
             'output_modalities' => $architecture['output_modalities'] ?? ['text'],
-            'context_window' => $model['context_length'] ?? $topProvider['context_length'] ?? null,
+            'context_window' => AiModel::validContextWindow($model['context_length'] ?? $topProvider['context_length'] ?? null),
             'max_output_tokens' => $topProvider['max_completion_tokens'] ?? null,
             // OpenRouter signals reasoning via mandatory reasoning or supported parameters.
             'supports_reasoning' => (bool) ($reasoning['mandatory'] ?? false)
@@ -146,6 +146,17 @@ class OpenRouterImporter
 
         foreach ($attributes as $field => $value) {
             if (in_array($field, ['provider_id', 'model_id', 'source'], true)) {
+                continue;
+            }
+
+            if ($field === 'context_window') {
+                $currentInvalid = $model->{$field} !== null
+                    && AiModel::validContextWindow($model->{$field}) === null;
+
+                if ($value !== null || $currentInvalid) {
+                    $updates[$field] = $value;
+                }
+
                 continue;
             }
 

@@ -57,7 +57,12 @@
                     <span class="cursor-grab select-none text-zinc-400 dark:text-zinc-500" title="Drag to reorder">⋮⋮</span>
 
                     <span class="min-w-0 flex-1">
-        <span class="block truncate font-medium">{{ $model->name }}</span>
+        <span class="flex items-center gap-2">
+            <span class="truncate font-medium">{{ $model->name }}</span>
+            @if ($index === 0)
+                <flux:badge size="sm" color="blue" class="shrink-0">Default</flux:badge>
+            @endif
+        </span>
         <span class="block truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $model->model_id }}</span>
     </span>
 

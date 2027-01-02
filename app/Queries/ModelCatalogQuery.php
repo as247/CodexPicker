@@ -13,6 +13,9 @@ class ModelCatalogQuery
     /** @var list<string> */
     private const SORTABLE_FIELDS = ['name', 'input_price', 'output_price', 'cache_read_price', 'cache_write_price', 'context_window', 'max_output_tokens', 'release_date'];
 
+    /** @var list<string> */
+    private const NULLABLE_SORT_FIELDS = ['input_price', 'output_price', 'cache_read_price', 'cache_write_price', 'context_window', 'max_output_tokens', 'release_date'];
+
     public function __construct(
         private string $search = '',
         private ?AiProvider $provider = null,
@@ -86,6 +89,10 @@ class ModelCatalogQuery
                     OR LOWER(TRIM(REPLACE(model_id, '-', ' '))) IN (LOWER(?), LOWER(?)) THEN 0 ELSE 1 END",
                 [$normalizedSearch, $searchWithOriginalSpacing, $normalizedSearch, $searchWithOriginalSpacing],
             );
+        }
+
+        if (in_array($sortField, self::NULLABLE_SORT_FIELDS, true)) {
+            $query->orderByRaw("CASE WHEN {$sortField} IS NULL THEN 1 ELSE 0 END");
         }
 
         return $query
