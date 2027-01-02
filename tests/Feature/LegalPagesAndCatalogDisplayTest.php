@@ -55,7 +55,7 @@ class LegalPagesAndCatalogDisplayTest extends TestCase
             ->assertSee('Only Model');
     }
 
-    public function test_model_table_shows_cache_max_output_capabilities_and_release_date(): void
+    public function test_model_table_shows_cached_price_popovers(): void
     {
         $provider = AiProvider::query()->create(['slug' => 'alpha', 'name' => 'Alpha']);
         $provider->models()->create([
@@ -68,20 +68,30 @@ class LegalPagesAndCatalogDisplayTest extends TestCase
             'supports_reasoning' => true,
             'supports_tools' => true,
             'release_date' => '2026-01-15',
+            'input_modalities' => ['text', 'image'],
+            'output_modalities' => ['text'],
         ]);
 
         $this->get(route('provider', ['slug' => $provider->slug]))
             ->assertOk()
             ->assertSee('Cache read')
             ->assertSee('Cache write')
-            ->assertSee('Max output')
-            ->assertSee('Capabilities')
-            ->assertSee('Released')
+            ->assertSee('Cache read: $0.1')
+            ->assertSee('Cache write: $0.2')
+            ->assertSee('Show cached prices for Rich Model')
+            ->assertDontSee('Max output')
+            ->assertDontSee('Capabilities')
+            ->assertDontSee('Released')
+            ->assertSee('$/M tokens for text models. Audio/image/video models show their native unit (/minute, /second, etc.).')
+            ->assertDontSee('Input price')
+            ->assertDontSee('Output price')
+            ->assertSee('aria-label="image"', false)
+            ->assertDontSee('text, image -> text')
             ->assertSee('Rich Family')
-            ->assertSee('8,192')
-            ->assertSee('Reasoning')
-            ->assertSee('Tools')
-            ->assertSee('2026-01-15');
+            ->assertDontSee('8,192')
+            ->assertDontSee('Reasoning')
+            ->assertDontSee('Tools')
+            ->assertDontSee('2026-01-15');
     }
 
     public function test_config_builder_modal_uses_linux_macos_tab_and_api_key_privacy_note(): void
