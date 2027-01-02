@@ -30,6 +30,7 @@ class AgentConfigController extends Controller
             'provider' => [
                 'name' => $config->provider_name,
                 'api' => $config->provider_api,
+                'live_models' => count($config->getLiveModelIds()),
             ],
             'reasoning_efforts' => $reasoningEfforts,
         ]);
@@ -69,12 +70,7 @@ class AgentConfigController extends Controller
      */
     private function resolveModels(AgentConfig $config): Collection
     {
-        $modelIds = $config->model_ids ?? [];
-        $liveModelIds = $config->live_model_ids ?? [];
-
-        if ($liveModelIds !== []) {
-            $modelIds = array_intersect($modelIds, $liveModelIds);
-        }
+        $modelIds = $config->getLiveModelIds();
 
         if ($modelIds === []) {
             return collect();

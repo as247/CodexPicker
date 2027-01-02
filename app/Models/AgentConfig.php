@@ -52,6 +52,25 @@ class AgentConfig extends Model
         ];
     }
 
+    /**
+     * Model IDs shared by the selection and the live probe results,
+     * in selection order. Falls back to the full selection when no
+     * probe has marked any model as live.
+     *
+     * @return list<int>
+     */
+    public function getLiveModelIds(): array
+    {
+        $modelIds = array_map('intval', $this->model_ids ?? []);
+        $liveModelIds = array_map('intval', $this->live_model_ids ?? []);
+
+        if ($liveModelIds === []) {
+            return array_values(array_unique($modelIds));
+        }
+
+        return array_values(array_intersect($modelIds, $liveModelIds));
+    }
+
     protected static function booted(): void
     {
         static::creating(function (AgentConfig $config): void {

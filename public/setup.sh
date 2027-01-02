@@ -109,6 +109,8 @@ elif ! jq -e '.provider.name | type == "string" and length > 0' "$REMOTE_CONFIG"
     API_ERROR='Remote config has no provider.name.'
 elif ! jq -e '.provider.api | type == "string" and length > 0' "$REMOTE_CONFIG" >/dev/null 2>&1; then
     API_ERROR='Remote config has no provider.api.'
+elif ! jq -e '.provider.live_models | type == "number" and . >= 1' "$REMOTE_CONFIG" >/dev/null 2>&1; then
+    API_ERROR='Remote config has no live models (provider.live_models must be at least 1).'
 elif ! jq -e '(.reasoning_efforts // []) | type == "array"' "$REMOTE_CONFIG" >/dev/null 2>&1; then
     API_ERROR='reasoning_efforts must be an array.'
 else

@@ -150,6 +150,12 @@ class ConfigBuilder extends Component
             }
         }
 
+        if ($this->liveCount === 0) {
+            throw ValidationException::withMessages([
+                'probeTest' => 'Probe test found no live models. The config was not built and no setup command is available.',
+            ]);
+        }
+
         $liveKeys = collect($this->results)
             ->filter(fn (array $result): bool => $result['status'] === 'live')
             ->pluck('model')

@@ -46,6 +46,8 @@
                 description="Check to verify each selected model is live before building the config."
             />
 
+            <flux:error name="probeTest" />
+
             @if ($probeTest)
                 <flux:field>
                     <flux:label>API key</flux:label>
@@ -61,12 +63,6 @@
                         {{ __('Your API key is sent directly from your browser to the provider you selected. It is never sent to or stored by CodexPicker, and probe requests may count against your provider quota or charges.') }}
                     </p>
                 </flux:field>
-            @endif
-
-            @if ($built && ! $probeTest && ! $apiUrlStale)
-                <div class="rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400">
-                    Config ready. {{ $liveCount }} models marked as live.
-                </div>
             @endif
 
             @if ($apiUrlStale)

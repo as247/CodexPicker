@@ -47,7 +47,7 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->call('build')
             ->assertSet('built', true)
             ->assertSet('builtApiUrl', 'https://api.example.com/v1')
-            ->assertSee('Config ready.')
+            ->assertDontSee('Config ready.')
             ->assertSee($this->config->id.'.ps1')
             ->assertSee($this->config->id.'.sh')
             ->set('apiUrl', 'https://other.example.com/v1')
@@ -72,7 +72,7 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->assertSee('Rebuild required')
             ->set('apiUrl', '  https://api.example.com/v1  ')
             ->assertSet('built', true)
-            ->assertSee('Config ready.')
+            ->assertDontSee('Config ready.')
             ->assertSee($this->config->id.'.ps1')
             ->assertSee($this->config->id.'.sh')
             ->assertDontSee('API URL changed since the last build.');
@@ -101,5 +101,26 @@ class ConfigBuilderStaleBuildTest extends TestCase
             ->assertDontSee($this->config->id.'.ps1');
 
         $this->assertSame('https://api.example.com/v1', $this->config->fresh()->provider_api);
+    }
+
+    public function test_probe_with_no_live_models_does_not_build_or_show_setup_command(): void
+    {
+        $this->makeConfigBuilder()
+            ->set('apiUrl', 'https://api.example.com/v1')
+            ->set('probeTest', true)
+            ->call('applyProbeResults', [
+                ['model' => 'some-model', 'ok' => false, 'latencyMs' => 12, 'error' => 'HTTP 404'],
+            ])
+            ->assertHasErrors('probeTest')
+            ->assertSee('Probe test found no live models.')
+            ->assertSet('built', false)
+            ->assertSet('liveCount', 0)
+            ->assertDontSee('Setup command')
+            ->assertDontSee($this->config->id.'.ps1')
+            ->assertDontSee($this->config->id.'.sh')
+            ->assertDontSee('Config ready.');
+
+        $this->assertSame('https://original.example/v1', $this->config->fresh()->provider_api);
+        $this->assertEmpty($this->config->fresh()->live_model_ids);
     }
 }

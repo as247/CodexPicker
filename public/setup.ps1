@@ -13,7 +13,8 @@ The config response is expected to contain:
   {
     "provider": {
       "name": "OpenRouter",
-      "api": "https://openrouter.ai/api/v1"
+      "api": "https://openrouter.ai/api/v1",
+      "live_models": 2
     },
     "reasoning_efforts": []
   }
@@ -706,6 +707,14 @@ the directory is created, or set CODEX_HOME and try again.
         if ([string]::IsNullOrWhiteSpace([string]$remoteConfig.provider.api)) {
             throw "Response is missing 'provider.api'."
         }
+        if ($remoteConfig.provider.PSObject.Properties.Name -notin @('live_models') -or $null -eq $remoteConfig.provider.live_models) {
+            throw "Response is missing 'provider.live_models'."
+        }
+        try { $liveModels = [int]$remoteConfig.provider.live_models } catch { throw "provider.live_models must be a number." }
+        if ($liveModels -lt 1) {
+            throw "provider.live_models must be at least 1; the config has no live models."
+        }
+        $script:LiveModels = $liveModels
 
         $providerUri = [Uri][string]$remoteConfig.provider.api
         if ($providerUri.Scheme -notin @('http', 'https')) {
