@@ -26,7 +26,13 @@
             <flux:table.column sortable :sorted="$sortField === 'provider'" :direction="$sortDirection" wire:click="sortBy('provider')">Provider</flux:table.column>
         @endif
         <flux:table.column sortable :sorted="$sortField === 'input_price'" :direction="$sortDirection" wire:click="sortBy('input_price')">
-            <flux:tooltip position="bottom" align="start" :content="'$/M tokens for text models. Audio/image/video models show their native unit (/minute, /second, etc.).'">Input</flux:tooltip>
+            <flux:tooltip position="bottom" align="start">
+                <span>Input</span>
+
+                <flux:tooltip.content class="max-w-xs whitespace-normal">
+                    $/M tokens for text models. Audio/image/video models show their native unit (/minute, /second, etc.).
+                </flux:tooltip.content>
+            </flux:tooltip>
         </flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'output_price'" :direction="$sortDirection" wire:click="sortBy('output_price')">Output</flux:table.column>
         <flux:table.column sortable :sorted="$sortField === 'context_window'" :direction="$sortDirection" wire:click="sortBy('context_window')">Context</flux:table.column>
