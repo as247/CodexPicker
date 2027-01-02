@@ -70,7 +70,7 @@
                 <flux:table.cell class="tabular-nums">
                     {{ \App\Support\ModelFormatter::formatCost($model->input_price) }}
                     @if ($model->cache_read_price !== null || $model->cache_write_price !== null)
-                    <flux:tooltip toggleable position="bottom" align="start" class="ml-1 inline-flex align-middle">
+                    <flux:tooltip position="bottom" align="start" class="ml-1 inline-flex align-middle">
                         <button
                             type="button"
                             class="inline-flex text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
@@ -90,7 +90,7 @@
                 <flux:table.cell class="tabular-nums">
                     {{ \App\Support\ModelFormatter::formatCost($model->output_price) }}
                     @if ($model->cache_read_price !== null || $model->cache_write_price !== null)
-                    <flux:tooltip toggleable position="bottom" align="start" class="ml-1 inline-flex align-middle">
+                    <flux:tooltip position="bottom" align="start" class="ml-1 inline-flex align-middle">
                         <button
                             type="button"
                             class="inline-flex text-zinc-400 transition-colors hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300"
